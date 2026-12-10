@@ -587,7 +587,7 @@ function Scales({sel,setSel}){
  useEffect(()=>{
   if(!metro){setBeat(-1);return}
   const c=ctx();let next=c.currentTime+.05,n=0;
-  const iv=setInterval(()=>{while(next<c.currentTime+.15){
+  const iv=setInterval(()=>{if(next<c.currentTime-.02)next=c.currentTime+.03;while(next<c.currentTime+.25){
    const o=c.createOscillator(),g=c.createGain(),b=n%4;
    o.frequency.value=b?800:1300;g.gain.setValueAtTime(.3,next);g.gain.exponentialRampToValueAtTime(.001,next+.05);
    o.connect(g);g.connect(MO(c));o.start(next);o.stop(next+.06);
@@ -859,12 +859,12 @@ function ChordMap({sel,setSel}){
  useEffect(()=>{
   if(!playing||!seq.length)return;
   const c=ctx();let k=sIdx*8,next=c.currentTime+.08;const e=30/bpm;
-  const iv=setInterval(()=>{while(next<c.currentTime+.12){
+  const iv=setInterval(()=>{if(next<c.currentTime-.02)next=c.currentTime+.03;while(next<c.currentTime+.25){
    const j=k%8,n=Math.floor(k/8),st=n%seq.length,ch=seq[st],t=next-c.currentTime;
    if(!loop&&n>=seq.length){setPlaying(false);return}
    if(j===0)setTimeout(()=>setStep(st),Math.max(0,t*1000));
-   if(j===0||j===3||j===4)pluck(36+ch.root,t,.7,.28);
-   if(j%2===0)QI[ch.q].forEach((x,i)=>pluck(48+ch.root+x,t+i*.012,.9,j%4===0?.16:.1));
+   if(j===0||j===3||j===4)pluck(36+ch.root,t,.5,.28);
+   if(j%2===0)QI[ch.q].forEach((x,i)=>pluck(48+ch.root+x,t+i*.012,.6,j%4===0?.16:.1));
    if(drums){if(j===0||j===4)drum('k',t);if(j===2||j===6)drum('s',t);drum('h',t)}
    next+=e;k++}},25);
   return()=>clearInterval(iv)
@@ -993,10 +993,10 @@ function Neck({children,max=22}){
   ${children}</svg></div>`}
 const dotE=(s,f,fill,txt,key)=>html`<g key=${key} pointerEvents="none"><circle cx=${gfx(f)} cy=${gsy(5-s)} r="13" fill=${fill} stroke="#0d1117" strokeWidth="2"/><text x=${gfx(f)} y=${gsy(5-s)} dy=".35em" textAnchor="middle" fontSize="12" fontWeight="700" fill="#06101a">${txt}</text></g>`;
 const startBand=(seq,bpm,onStep)=>{const c=ctx();let k=0,next=c.currentTime+.08;const e=30/bpm;
- const iv=setInterval(()=>{while(next<c.currentTime+.12){const j=k%8,st=Math.floor(k/8)%seq.length,ch=seq[st],t=next-c.currentTime;
+ const iv=setInterval(()=>{if(next<c.currentTime-.02)next=c.currentTime+.03;while(next<c.currentTime+.25){const j=k%8,st=Math.floor(k/8)%seq.length,ch=seq[st],t=next-c.currentTime;
   if(j===0)setTimeout(()=>onStep(st),Math.max(0,t*1000));
-  if(j===0||j===3||j===4)pluck(36+ch.root,t,.7,.28);
-  if(j%2===0)QI[ch.q].forEach((x,i)=>pluck(48+ch.root+x,t+i*.012,.9,j%4===0?.16:.1));
+  if(j===0||j===3||j===4)pluck(36+ch.root,t,.5,.28);
+  if(j%2===0)QI[ch.q].forEach((x,i)=>pluck(48+ch.root+x,t+i*.012,.6,j%4===0?.16:.1));
   if(j===0||j===4)drum('k',t);if(j===2||j===6)drum('s',t);drum('h',t);next+=e;k++}},25);
  return()=>clearInterval(iv)};
 
