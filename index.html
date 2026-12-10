@@ -130,7 +130,7 @@ button.stat{cursor:pointer}
 .lrow .ph{width:34%;min-height:112px;background-size:cover;background-position:center;flex-shrink:0}
 .lrow .tx{padding:14px 16px;flex:1;display:flex;flex-direction:column;justify-content:center}
 .lrow h3{margin:2px 0 4px;font-size:20px;font-weight:800}.lrow p{margin:0;color:var(--mu);font-size:14px}
-.bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 20px));z-index:60;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(14,22,38,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #2a3a57;border-radius:28px;padding:8px 6px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 20px));z-index:60;display:grid;grid-template-columns:repeat(2,1fr);background:rgba(14,22,38,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #2a3a57;border-radius:28px;padding:8px 6px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
 .bnav button{background:none;border:0;color:var(--mu);font:inherit;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;cursor:pointer;min-height:52px;border-radius:20px}
 .bnav button.on{color:#fff}
 .bnav button.on .ic{background:linear-gradient(135deg,#b72a33,#e2484f);box-shadow:0 8px 20px rgba(214,58,67,.5);transform:translateY(-12px) scale(1.12)}
@@ -153,6 +153,7 @@ input[type=range]::-webkit-slider-thumb{background:#ee6b72}input[type=range]::-m
 @media(min-width:700px){.wc{height:245px}}
 @media(min-width:700px){.hero{height:230px;background-size:auto 260px;background-position:right top;background-repeat:no-repeat;background-color:#0b1424}.hero::before{background:linear-gradient(90deg,#0b1424 28%,rgba(11,20,36,0) 62%),linear-gradient(180deg,rgba(5,9,16,0) 55%,rgba(5,9,16,.7))}}
 .vol{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto;padding:8px 18px 0;color:#9fb0cc}.vol input{flex:1;width:auto;max-width:none}.vol b{min-width:42px;text-align:right;font-size:13px;color:#d4dbe6}
+.vb{background:#16233b;border:1px solid #2f4266;color:#d4dbe6;border-radius:12px;min-height:40px;min-width:40px;padding:0 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.vol{flex-wrap:nowrap}.vol input{min-width:60px}
 </style></head>
 <body><div id="root"></div>
 <script>/**
@@ -1954,47 +1955,43 @@ const DEST=[
  {k:'games',s:'mic',t:'Play with guitar',w:'microphone input falling notes arpeggio band speed find'},
  {k:'games',s:'riff',t:'Riff trainer',w:'riff lick fills worship listen repeat audio melody'},
  {k:'games',s:'ear',t:'Ear training',w:'ear chapters degrees intervals chords key stars'},
- {k:'road',t:"Today's plan",w:'roadmap timer daily routine progress steps'},
- {k:'profile',t:'Profile and settings',w:'key sound backup full screen'}];
+ {k:'road',t:"Today's plan",w:'roadmap timer daily routine progress steps'}];
 const roadStats=()=>{let d={};try{d=JSON.parse(localStorage.getItem('fl-road')||'{}')}catch(e){}const all=STAGES.flatMap(s=>s.steps);const n=all.filter(x=>d[x[0]]).length;return{n,total:all.length,pct:all.length?Math.round(100*n/all.length):0}};
 const keyName=(sel)=>sel.minor?(sel.i>=7?FL:SH)[mod(MAJ[sel.i]+9)]+' minor':MAJN[sel.i]+' major';
-function Hdr({title,sub,onMenu}){return html`<div className="hdr"><div className="av">FL</div><div className="t"><h1>${title}</h1><div className="s">${sub}</div></div><button className="ibtn" aria-label="Settings" onClick=${onMenu}><${Ico} n="menu"/></button></div>`}
-function HomeScreen({go,sel,snd,toggleSnd,startPlan}){
+function Hdr({title,sub,onMenu}){return html`<div className="hdr"><div className="av">FL</div><div className="t"><h1>${title}</h1><div className="s">${sub}</div></div></div>`}
+function HomeScreen({go,sel,setSel,snd,toggleSnd,startPlan}){
  const [qs,setQs]=useState('');const rs=roadStats();
  const hits=qs.trim()?DEST.filter(d=>(d.t+' '+d.w).toLowerCase().includes(qs.trim().toLowerCase())):[];
  const cards=[['scales','im1'],['triads','im2'],['map','im3'],['games','im4']];
  return html`<div className="shell">
-  <${Hdr} title="Welcome back, Poof" sub="What would you like to work on today?" onMenu=${()=>go(['profile'])}/>
+  <${Hdr} title="Welcome back, Poof" sub="What would you like to work on today?"/>
   <div className="search"><${Ico} n="search"/><input placeholder="Search lessons, skills or tools" aria-label="Search" value=${qs} onInput=${(e)=>setQs(e.target.value)}/><button className="go" aria-label="Search" onClick=${()=>{if(hits[0])go([hits[0].k,hits[0].s])}}><${Ico} n="go"/></button></div>
   ${qs.trim()&&html`<div className="card">${hits.length?hits.map(h=>html`<button key=${h.t} className="b" style=${{margin:'0 8px 8px 0'}} onClick=${()=>go([h.k,h.s])}>${h.t}</button>`):html`<span className="mu">Nothing matches. Try "ear", "riff" or "scales".</span>`}</div>`}
-  <div className="stats"><div className="stat"><b>${rs.n}</b><span>Steps complete</span></div><div className="stat"><b>${sel.minor?keyName(sel).split(' ')[0]+'m':MAJN[sel.i]}</b><span>Current key</span></div><button className="stat" onClick=${toggleSnd} aria-label="Practice sound"><b>${snd==='piano'?'Piano':'Guitar'}</b><span>Practice sound</span></button></div>
+  <div className="stats"><div className="stat"><b>${rs.n}</b><span>Steps complete</span></div><label className="stat" style=${{position:'relative',cursor:'pointer'}}><b>${sel.minor?keyName(sel).split(' ')[0]+'m':MAJN[sel.i]}</b><span>Current key ▾</span><select aria-label="Key" value=${(sel.minor?'m':'M')+sel.i} onChange=${e=>{const v=e.target.value;setSel({i:+v.slice(1),minor:v[0]==='m'})}} style=${{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0,cursor:'pointer',fontSize:16}}>${MAJ.map((_,i)=>html`<option key=${'M'+i} value=${'M'+i}>${MAJN[i]} major</option>`)}${MAJ.map((_,i)=>html`<option key=${'m'+i} value=${'m'+i}>${MINN[i].replace('m','')} minor</option>`)}</select></label><button className="stat" onClick=${toggleSnd} aria-label="Practice sound"><b>${snd==='piano'?'Piano':'Guitar'}</b><span>Practice sound</span></button></div>
   <div className="sec"><div><div className="eye">Your workspace</div><h2>Explore Fretboard Lab</h2><div className="mu">Build confidence across the whole neck.</div></div></div>
   <div className="wgrid">${cards.map(([k,im])=>{const h=HERO[k];return html`<button key=${k} className=${'wc '+im} aria-label=${h[2]} onClick=${()=>go([k])}><div className="in"><div className="eye">${h[1]}</div><h3>${h[2]}</h3><p>${{scales:'Fretboard foundations',triads:'Chord shapes in motion',map:'Connect chords musically',games:'Train your ears and hands'}[k]}</p></div><span className="arr"><${Ico} n="arr"/></span></button>`})}</div>
   <div className="routine"><div style=${{flex:1,minWidth:0}}><div className="eye">Your daily routine</div><h2>Make progress in 12 minutes.</h2><div className="mu" style=${{marginBottom:14}}>A focused warm-up, one skill and a little ear training, with a timer.</div><button className="cta" onClick=${startPlan}>Start today's plan <${Ico} n="go"/></button></div>
    <div className="ring" style=${{background:'conic-gradient(#e2484f '+rs.pct*3.6+'deg,#26334a 0)'}}><div><span><b>${rs.pct}%</b><span>of roadmap</span></span></div></div></div>
   <div className="sec"><div><div className="eye">Keep exploring</div><h2>Popular practice</h2></div><button className="link" onClick=${()=>go(['games'])}>See all →</button></div>
   <div className="strip">${[['ear','Ear training','Chapters and stars',['games','ear']],['wave','Riff trainer','Licks and fills',['games','riff']],['plug','Play with guitar','Plug in and play',['games','mic']],['grid','Fretboard quiz','Name notes fast',['games','quiz']]].map(([ic,t,s,to])=>html`<button key=${t} className="tile" onClick=${()=>go(to)}><div className="pic"><${Ico} n=${ic}/></div><b>${t}</b><small>${s}</small></button>`)}</div>
+  <${BackupCard}/>
  </div>`}
-function ProfileScreen({go,sel,setSel,snd,setSndTo,setFsMsg,fsMsg}){
+function BackupCard(){
  const [msg,setMsg]=useState('');
  const exportData=()=>{try{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.startsWith('fl-')||k.startsWith('fretboard-lab')))o[k]=localStorage.getItem(k)}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='fretboard-lab-backup.json';document.body.appendChild(a);a.click();a.remove();setMsg('Backup saved as fretboard-lab-backup.json')}catch(e){setMsg('Could not save a backup here. Open the downloaded copy of the app and try again.')}};
  const importData=(e)=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);let n=0;Object.keys(o).forEach(k=>{if((k.startsWith('fl-')||k.startsWith('fretboard-lab'))&&typeof o[k]==='string'){localStorage.setItem(k,o[k]);n++}});setMsg('Restored '+n+' items. Reloading…');setTimeout(()=>location.reload(),700)}catch(err){setMsg('That file is not a Fretboard Lab backup.')}};r.readAsText(f)};
- const nm=(i)=>MAJN[i];
- return html`<div className="shell pf"><${Hdr} title="Profile" sub="Key, sound and backup" onMenu=${()=>go(['home'])}/>
-  <div className="card"><div className="eye">Key</div><h2>Current key: ${keyName(sel)}</h2><div className="mu">Every tool follows this key.</div>
-   <div className="row">${MAJN.map((n,i)=>html`<button key=${n} className=${'b'+(sel.i===i?' on':'')} onClick=${()=>setSel({...sel,i})}>${sel.minor?(i>=7?FL:SH)[mod(MAJ[i]+9)]+'m':n}</button>`)}</div>
-   <div className="row"><button className=${'b'+(!sel.minor?' on':'')} onClick=${()=>setSel({...sel,minor:false})}>Major</button><button className=${'b'+(sel.minor?' on':'')} onClick=${()=>setSel({...sel,minor:true})}>Minor</button></div></div>
-  <div className="card"><div className="eye">Sound</div><h2>Practice sound</h2><div className="row"><button className=${'b'+(snd==='piano'?' on':'')} onClick=${()=>setSndTo('piano')}>Piano</button><button className=${'b'+(snd==='guitar'?' on':'')} onClick=${()=>setSndTo('guitar')}>Guitar</button><button className="b" onClick=${()=>goFull(setFsMsg)}>Full screen</button></div>${fsMsg&&html`<div className="mu">${fsMsg}</div>`}</div>
-  <div className="card"><div className="eye">Your data</div><h2>Back up your progress</h2><div className="mu">Saves your roadmap ticks, ear-training stars, riffs and scores to a file. Restore it on another device.</div>
-   <div className="row"><button className="b go" onClick=${exportData}>Save backup</button><label className="b" style=${{cursor:'pointer',display:'inline-flex',alignItems:'center'}}>Restore from file<input type="file" accept="application/json,.json" style=${{display:'none'}} onChange=${importData}/></label></div>${msg&&html`<div className="mu">${msg}</div>`}</div>
- </div>`}
-function VolBar(){
- const [v,setV]=useState(VOL);
+ return html`<details className="card" style=${{marginTop:14}}><summary style=${{cursor:'pointer',fontWeight:700,minHeight:32}}>Back up your progress</summary><div className="mu" style=${{margin:'8px 0 12px'}}>Saves your roadmap ticks, ear-training stars, riffs and scores to a file. Restore it on another device.</div>
+   <div className="row"><button className="b go" onClick=${exportData}>Save backup</button><label className="b" style=${{cursor:'pointer',display:'inline-flex',alignItems:'center'}}>Restore from file<input type="file" accept="application/json,.json" style=${{display:'none'}} onChange=${importData}/></label></div>${msg&&html`<div className="mu">${msg}</div>`}</details>`}
+function VolBar({snd,toggleSnd}){
+ const [v,setV]=useState(VOL),[fm,setFm]=useState('');
  const blip=()=>{try{const c=ctx();pluck(60,0,.8,.3)}catch(e){}};
- return html`<div className="vol"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/>${v>0&&html`<path d="M16.5 8.5a5 5 0 010 7"/>`}${v>.5&&html`<path d="M19 6a8.5 8.5 0 010 12"/>`}</svg><input type="range" min="0" max="100" step="1" value=${Math.round(v*100)} aria-label="Volume" onInput=${(e)=>{const x=+e.target.value/100;setV(x);setVolume(x)}} onChange=${blip} onPointerUp=${blip}/><b>${Math.round(v*100)}%</b></div>`}
+ return html`<div><div className="vol"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/>${v>0&&html`<path d="M16.5 8.5a5 5 0 010 7"/>`}${v>.5&&html`<path d="M19 6a8.5 8.5 0 010 12"/>`}</svg><input type="range" min="0" max="100" step="1" value=${Math.round(v*100)} aria-label="Volume" onInput=${(e)=>{const x=+e.target.value/100;setV(x);setVolume(x)}} onChange=${blip} onPointerUp=${blip}/><b>${Math.round(v*100)}%</b>
+  <button className="vb" aria-label=${'Practice sound: '+(snd==='piano'?'Piano':'Guitar')+'. Tap to switch'} onClick=${toggleSnd}>${snd==='piano'?'Piano':'Guitar'}</button>
+  <button className="vb" aria-label="Full screen" onClick=${()=>goFull(setFm)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+  ${fm&&html`<div className="mu" style=${{padding:'4px 18px',maxWidth:900,margin:'0 auto'}}>${fm}</div>`}</div>`}
 function BottomNav({tab,go}){
- const items=[['home','Home','home',['home']],['progress','Progress','prog',['road']],['profile','Profile','user',['profile']]];
+ const items=[['home','Home','home',['home']],['progress','Progress','prog',['road']]];
  return html`<nav className="bnav" aria-label="Main">${items.map(([k,t,ic,to])=>html`<button key=${k} aria-label=${t} className=${tab===k?'on':''} onClick=${()=>go(to)}><span className="ic"><${Ico} n=${ic}/></span><span className="l">${t}</span></button>`)}</nav>`}
 
 function App(){
@@ -2010,14 +2007,12 @@ function App(){
  useEffect(()=>{if(!sess||sess.fin||sess.paused)return;const id=setInterval(()=>{const s=sessRef.current;if(!s||s.fin||s.paused)return;setTk(x=>x+1);if(s.end-Date.now()<=0){chime();advance(true)}},250);return()=>clearInterval(id)},[sess&&sess.i,sess&&sess.paused,sess&&sess.fin]);
 
  const [sel,setSel]=useState({i:0,minor:false});
- const [fsMsg,setFsMsg]=useState('');
  const setSndTo=(n)=>{setSnd(n);try{localStorage.setItem('fl-snd',n)}catch(e){}};
  const [snd,setSnd]=useState(()=>{try{return localStorage.getItem('fl-snd')||'piano'}catch(e){return 'piano'}});SOUND=snd;
- return html`<div><${VolBar}/>
+ return html`<div><${VolBar} snd=${snd} toggleSnd=${()=>setSndTo(snd==='piano'?'guitar':'piano')}/>
 
-  ${view==='home'?html`<${HomeScreen} go=${goTo} sel=${sel} snd=${snd} toggleSnd=${()=>setSndTo(snd==='piano'?'guitar':'piano')} startPlan=${startSess}/>`
-   :view==='profile'?html`<${ProfileScreen} go=${goTo} sel=${sel} setSel=${setSel} snd=${snd} setSndTo=${setSndTo} setFsMsg=${setFsMsg} fsMsg=${fsMsg}/>`
-   :view==='road'?html`<div><${Hdr} title="Progress" sub="Your roadmap and today's plan" onMenu=${()=>goTo(['profile'])}/>${html`<${Roadmap} go=${(v,s2)=>goTo([v,s2])} sess=${sess} onStart=${startSess} onClose=${()=>setSess(null)}/>`}</div>`
+  ${view==='home'?html`<${HomeScreen} go=${goTo} sel=${sel} setSel=${setSel} snd=${snd} toggleSnd=${()=>setSndTo(snd==='piano'?'guitar':'piano')} startPlan=${startSess}/>`
+   :view==='road'?html`<div><${Hdr} title="Progress" sub="Your roadmap and today's plan"/>${html`<${Roadmap} go=${(v,s2)=>goTo([v,s2])} sess=${sess} onStart=${startSess} onClose=${()=>setSess(null)}/>`}</div>`
    :html`<div><button className="back" onClick=${()=>goTo(['home'])}><${Ico} n="back"/> Explore</button>
     <div className=${'hero '+HERO[view][0]}><div className="in"><div className="eye">${HERO[view][1]}</div><h2>${HERO[view][2]}</h2><p>${HERO[view][3]}</p></div></div>
     ${view==='scales'?html`<${Scales} sel=${sel} setSel=${setSel}/>`:view==='triads'?html`<${Triads} sel=${sel} setSel=${setSel}/>`:view==='map'?html`<${ChordMap} sel=${sel} setSel=${setSel}/>`:html`<${GamesHub} sel=${sel} sub=${gs} setSub=${setGs}/>`}</div>`}
@@ -2029,7 +2024,7 @@ function App(){
     <span className="big" style=${{fontSize:30,color:'#34d399'}}>${mmss(sess.paused?sess.left:sess.end-Date.now())}</span></div>
    <div className="row" style=${{marginBottom:0}}>${Bx(false,()=>goTo(sess.bl[sess.i].to),'Open tool')}${Bx(false,pauseSess,sess.paused?'Resume':'Pause')}${Bx(false,()=>advance(false),'Skip')}${Bx(false,()=>finishSess(sess,sess.earned),'End')}</div>
   </div>`}
-  <${BottomNav} tab=${view==='home'?'home':view==='road'?'progress':view==='profile'?'profile':'home'} go=${goTo}/>
+  <${BottomNav} tab=${view==='home'?'home':view==='road'?'progress':'home'} go=${goTo}/>
  </div>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
