@@ -154,6 +154,7 @@ input[type=range]::-webkit-slider-thumb{background:#ee6b72}input[type=range]::-m
 @media(min-width:700px){.hero{height:230px;background-size:auto 260px;background-position:right top;background-repeat:no-repeat;background-color:#0b1424}.hero::before{background:linear-gradient(90deg,#0b1424 28%,rgba(11,20,36,0) 62%),linear-gradient(180deg,rgba(5,9,16,0) 55%,rgba(5,9,16,.7))}}
 .vol{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto;padding:8px 18px 0;color:#9fb0cc}.vol input{flex:1;width:auto;max-width:none}.vol b{min-width:42px;text-align:right;font-size:13px;color:#d4dbe6}
 .vb{background:#16233b;border:1px solid #2f4266;color:#d4dbe6;border-radius:12px;min-height:40px;min-width:40px;padding:0 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.vol{flex-wrap:nowrap}.vol input{min-width:60px}
+@media(orientation:landscape) and (max-height:520px){.bnav{display:none}.tbar{bottom:8px!important}}
 </style></head>
 <body><div id="root"></div>
 <script>/**
@@ -2017,14 +2018,14 @@ function App(){
     <div className=${'hero '+HERO[view][0]}><div className="in"><div className="eye">${HERO[view][1]}</div><h2>${HERO[view][2]}</h2><p>${HERO[view][3]}</p></div></div>
     ${view==='scales'?html`<${Scales} sel=${sel} setSel=${setSel}/>`:view==='triads'?html`<${Triads} sel=${sel} setSel=${setSel}/>`:view==='map'?html`<${ChordMap} sel=${sel} setSel=${setSel}/>`:html`<${GamesHub} sel=${sel} sub=${gs} setSub=${setGs}/>`}</div>`}
   ${sess&&!sess.fin&&html`<div style=${{height:150}}></div>
-  <div style=${{position:'fixed',left:10,right:10,bottom:'calc(88px + env(safe-area-inset-bottom,0px))',zIndex:55,background:'rgba(14,22,38,.96)',border:'1px solid #34d399',borderRadius:20,boxShadow:'0 14px 34px rgba(0,0,0,.5)',padding:'10px 14px'}}>
+  <div className="tbar" style=${{position:'fixed',left:10,right:10,bottom:(view==='home'||view==='road')?'calc(88px + env(safe-area-inset-bottom,0px))':'calc(10px + env(safe-area-inset-bottom,0px))',zIndex:55,background:'rgba(14,22,38,.96)',border:'1px solid #34d399',borderRadius:20,boxShadow:'0 14px 34px rgba(0,0,0,.5)',padding:'10px 14px'}}>
    <div style=${{height:6,background:'#232c38',borderRadius:4,overflow:'hidden',marginBottom:8}}><div style=${{width:(100-(sess.paused?sess.left:Math.max(0,sess.end-Date.now()))/(sess.bl[sess.i].min*600))+'%',height:'100%',background:'#34d399'}}></div></div>
    <div className="row" style=${{alignItems:'center',justifyContent:'space-between',margin:0}}>
     <div style=${{flex:1,minWidth:150}}><div className="mu">Block ${sess.i+1}/${sess.bl.length}${sess.paused?' · paused':''}</div><div style=${{fontWeight:600}}>${sess.bl[sess.i].label}</div></div>
     <span className="big" style=${{fontSize:30,color:'#34d399'}}>${mmss(sess.paused?sess.left:sess.end-Date.now())}</span></div>
    <div className="row" style=${{marginBottom:0}}>${Bx(false,()=>goTo(sess.bl[sess.i].to),'Open tool')}${Bx(false,pauseSess,sess.paused?'Resume':'Pause')}${Bx(false,()=>advance(false),'Skip')}${Bx(false,()=>finishSess(sess,sess.earned),'End')}</div>
   </div>`}
-  <${BottomNav} tab=${view==='home'?'home':view==='road'?'progress':'home'} go=${goTo}/>
+  ${(view==='home'||view==='road')&&html`<${BottomNav} tab=${view==='home'?'home':'progress'} go=${goTo}/>`}
  </div>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
