@@ -2046,7 +2046,7 @@ function RushFight({lv,q,sel,mic,onResult,onExit,onNext,onTree,nextOk}){
  const T0=48+MAJ[sel.i],IV=E_IV.maj,LB=E_LAB.maj,nm=(pc)=>(sel.i>=7?FL:SH)[mod(pc)];
  const [ph,setPh]=useState('ready'),[,setTk]=useState(0),[res,setRes]=useState(null),[msg,setMsg]=useState('');
  const sim=useRef(null),raf=useRef(0),tms=useRef([]),pace=q.st.pace;
- const mul={relax:.75,normal:1,fast:1.3}[pace]||1;
+ const mul=.85;
  useEffect(()=>()=>{cancelAnimationFrame(raf.current);tms.current.forEach(clearTimeout);hush('ear');if(sim.current)sim.current.over=true;try{delete window.__RF}catch(e){}},[]);
  const front=(S)=>S.en.length?S.en.reduce((a,b)=>b.x<a.x?b:a):null;
  const midOf=(d)=>T0+12*rnd(2)+IV[d];
@@ -2089,7 +2089,6 @@ function RushFight({lv,q,sel,mic,onResult,onExit,onNext,onTree,nextOk}){
   setTk(k=>k+1)};
  const S=sim.current,frozen=!!S&&(S.t<S.freezeUntil);
  const spells=[['f','❄️','Freeze'],['h','💡','Hint'],['e','❤️','Heal']].filter(x=>(x[0]==='f'?perk.fz:x[0]==='h'?perk.hn:perk.hl)>0);
- const paceBtn=(k,t)=>Bx(pace===k,()=>q.save(o=>({...o,pace:k})),t);
  const needMic=kind==='play'&&!mic.on;
  return html`<div className="card" style=${{padding:'12px'}}>
   <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:8}}>
@@ -2103,7 +2102,7 @@ function RushFight({lv,q,sel,mic,onResult,onExit,onNext,onTree,nextOk}){
     <div className="mu">${lv.d}</div>
     <div className="mu" style=${{marginTop:6}}>Key of ${nm(MAJ[sel.i])} major. First you hear the key, then each enemy plays a note. ${kind==='name'?'Tap its number before it reaches camp.':'Play its note on your guitar.'}</div>
     ${lv.king&&html`<div style=${{margin:'8px 0',padding:'8px 12px',borderRadius:12,background:'#2a1c10',border:'1px solid #8a5a34',color:'#ffd9a3'}}>King Beaver: “That was a C sharp. It was supposed to be a C. This is war.”</div>`}
-    <div className="row"><span className="mu">Pace</span>${paceBtn('relax','Relaxed')}${paceBtn('normal','Normal')}${paceBtn('fast','Fast')}</div>
+    
     <div className="mu">${perk.hearts} hearts${spells.length?' · Spells: '+spells.map(x=>x[2]+' ×'+(x[0]==='f'?perk.fz:x[0]==='h'?perk.hn:perk.hl)).join(', '):' · No spells yet. Win stars and open the Skill tree.'}</div>
     <div className="row">${Bx(false,start,'▶ Start battle','go',needMic)}</div>
     ${needMic&&html`<div className="mu">Turn on guitar input first (the section above the map).</div>`}</div>`}
