@@ -1712,7 +1712,7 @@ const STAGES=[
  {id:'ear',t:'5. Ear training (alongside)',wk:'2-3 min a day',goal:'Hear major vs minor, intervals and chord changes.',steps:[
   ['e1','Ear Adventure: Beaver Dam levels 1 to 3 (home note, 5th and 3rd)',['games','ear']],
   ['e2','Ear Adventure: Beaver Dam levels 4 to 8 (five notes of the key)',['games','ear']],
-  ['e3','Ear Adventure: beat Big Beaver and King Beaver (levels 9 and 10)',['games','ear']]]},
+  ['e3','Ear Adventure: beat all 4 kings (Beaver, Goose, Moose, Polar Bear)',['games','ear']]]},
  {id:'riff',t:'6. Worship fills',wk:'ongoing',goal:'Play simple fills inside one shape, softly and on time.',steps:[
   ['r1','Riff trainer: Listen & repeat the built-in riff at a slow tempo',['games','riff']],
   ['r2','Write one fill of your own in one shape',['games','riff']],
@@ -1955,7 +1955,7 @@ function EarMap({stars,mic,sel,onStart}){
   </div>
  </div>`}
 /* ---------- Adventure: Canadian wildlife ear-training quest ---------- */
-const QPAL={K:'#1a1423',e:'#ffffff',B:'#8a5a34',M:'#5e3b20',n:'#c99a68',T:'#3b3b46',o:'#f29a2e',G:'#4fae4b',d:'#2d7a35',l:'#a8e06a',y:'#f4cf3f',Y:'#d9a521',r:'#d94a4a',R:'#a8323a',g:'#8d8f96',s:'#f0c9a0',p:'#7a4fc2',b:'#3d78c9',h:'#4a2f1e',k:'#e7a5b8',x:'#6a4a2e',u:'#b8864f'};
+const QPAL={K:'#1a1423',e:'#ffffff',B:'#8a5a34',M:'#5e3b20',n:'#c99a68',T:'#3b3b46',o:'#f29a2e',G:'#4fae4b',d:'#2d7a35',l:'#a8e06a',y:'#f4cf3f',Y:'#d9a521',r:'#d94a4a',R:'#a8323a',g:'#8d8f96',s:'#f0c9a0',p:'#7a4fc2',b:'#3d78c9',h:'#4a2f1e',k:'#e7a5b8',x:'#6a4a2e',u:'#b8864f',W:'#f5f8fc',w:'#c3d2e2',H:'#8b93a1',J:'#4d5461',C:'#262a34',L:'#9a6c3a',P:'#7d5a3a',S:'#e9d6a8'};
 const QSPR={
  hero:{w:12,g:["....pppp....","...pppppp...","..pppppppp..","..hhssssshh.","..hsKssKss..","...ssssss...","....ssRs....","..bbbbbbbb..",".bbbbbbbbbyy",".sbbbbbbbyYy",".sbbbbbbbyYy","..bbbbbbb.yY","..hh....hh.y","..hh....hh..",".hhh....hhh."]},
  kit:{w:14,g:["..............","..............","..............","...BBBB.......","..BBBBBB......",".BKBBBBBB.....",".nnBBBBBBB....",".neBBBBBBBB.TT","..BBBBBBBBBTTT","..BBBBBBBBBTTT","...MM..MM..TT.","...MM..MM....."]},
@@ -1963,27 +1963,86 @@ const QSPR={
  rat:{w:14,g:["..............","..............","..............","....xxxxx.....","..xxxxxxxx....",".xKxxxxxxxx...","kkxxxxxxxxxx..",".xxxxxxxxxxxx.","..xxxxxxxxxxx.","..uuxxxxxxx.hh","...hh..hh..hh.","...hh..hh....."]},
  beaver:{w:14,g:["......BBBB....",".....BBBBBB...","...BKBBBBBBB..","..nneBBBBBBBB.","..nneBBBBBBBBB","...nBBBBBBBBBT","....BBBBBBBBTT","...BBBBBBBBBTT","...BBBuuBBBBTT","...BBBuuBBBBT.","....MM..MM.TT.","....MM..MM...."]},
  king:{w:14,g:["..y.y.y.y.....","..yyyyyyy.....","...BBBBBB.....","..BKBBBBBBB...",".nneBBBBBBBB..",".nneBBBBBBBBB.","..nBBBBBBBBBBT","..rrrrrrrrBBTT","..rRRRRRRrBBTT","..rRRRRRRrBBTT","...rr..rr..TT.","...MM..MM....."]}
+,
+ goose:{w:14,g:["..CC..........",".CCCC.........",".CeCC.........","oWWCC.........","..CCC.........","..CCCBBBB.....","..CCBBBBBBB...","...BBBBBBBBWW.","...BBBBBBBBWW.","....BBBBBBW...",".....oo.oo....",".............."]},
+ gosling:{w:14,g:["..............","..............","...yyy........","..yKyyy.......","..oyyyyyy.....","..yyyyyyyyy...","...yyyyyyYyy..","...yyyyyyyyy..","....yyyyyyy...",".....oo.oo....",".............."]},
+ duck:{w:14,g:["...GGG........","..GGKGG.......","yyGGGGG.......","..WWWW........","..BBBBBBB.....",".BBBBBBBBBB...",".BBBBBBBBBBTT.","..BBBBBBBBB...","....oo.oo.....",".............."]},
+ loon:{w:14,g:["..CC..........",".CrCC.........","JJCCC.........","..CCC.........","..CCCCCCC.....",".CCWCCWCCCC...",".CCCCWCCWCCC..","..CCWCCCCCC...","...CCCCCCC....","....CC..CC....",".............."]},
+ kgoose:{w:14,g:[".y.y.y........",".yyyyy........",".CCCC.........",".CeCC.........","oWWCC.........","..CCC.........","..CCrrrrR.....","..CCrBBBBR....","...rBBBBBBBWW.","...rBBBBBBBWW.","....rBBBBBW...",".....oo.oo...."]},
+ wolf:{w:14,g:["..HH..........",".HHHH.........","HKHHHH........","WWHHHHHH......",".WHHHHHHHHH...","..HHHHHHHHHHJ.","..HHHHHHHHHJJ.","...HHHHHHHHJ..","...HH.HH.HH...","...JJ.JJ.JJ..."]},
+ lynx:{w:14,g:["..C.C.........","..uuu.........",".uKuuuu.......","SSuuuuuu......",".SuuuuuuuuC...","..uuCuuCuuuu..","..uuuuuuuuuC..","...uuuuuuuu...","...uu.uu.uu...","...SS.SS.SS..."]},
+ moose:{w:14,g:["nn.nnn........",".nnnnnn.......","..nMMMM.......","..MKMMMM......",".MMMMMMMMMMM..","kMMMMMMMMMMMM.",".MMMMMMMMMMMMM","..MMMMMMMMMMMM","..MMMMMMMMMMMM","..MM.MM..MM.MM","..PP.PP..PP.PP","..hh.hh..hh.hh"]},
+ kmoose:{w:14,g:[".y.y.y.y......",".yyyyyyy......","nn.nnn........",".nnnnnn.......","..nMMMM.......","..MKMMMM......",".MMMMMMMMMMM..","kMMMMrrrrrrR..",".MMMMrMMMMMMrR","..MMMrMMMMMMMR","..MMMMMMMMMMMM","..MM.MM..MM.MM","..hh.hh..hh.hh"]},
+ fox:{w:14,g:["..............","..W.W.........","..WWW.........",".WKWWW........","KWWWWWWW......",".wWWWWWWWWWW..","..WWWWWWWWWWW.","..wWWWWWWWWWWW","...WWWWWWWWWw.","...WW.WW.WW...","...JJ.JJ.JJ..."]},
+ owl:{w:14,g:["...WWWWWW.....","..WWWWWWWW....",".WWyKWyKWW....",".WWWWooWWW....","..WWWWWWWW....",".wWJWWJWWJW...",".WWWWWWWWWW...",".WJWWJWWJWW...","..WWWWWWWW....","...WWWWWW.....","...oo..oo....."]},
+ bear:{w:14,g:["..............","..WW..........",".WWWWW........","WKWWWWW.......","KKWWWWWWWW....",".WWWWWWWWWWW..","..WWWWWWWWWWW.","..wWWWWWWWWWWW","..wWWWWWWWWWWW","..WWWWWWWWWWWW","..WWW.WWW.WWW.","..JJJ.JJJ.JJJ."]},
+ kbear:{w:14,g:[".y.y.y........",".yyyyy........",".WWWW.........","WKWWWWW.......","KKWWWWWWWW....",".WWWWWWWWWWW..","..WrrrrrrrRW..","..wrWWWWWWrRW.","..wrWWWWWWWrRW","..WrWWWWWWWWRW","..WWW.WWW.WWW.","..JJJ.JJJ.JJJ."]}
 };
+const QOUT={fox:1,owl:1,bear:1,kbear:1};const qOl=(k)=>QOUT[k]?{filter:'drop-shadow(1.5px 0 0 #2b3a52) drop-shadow(-1.5px 0 0 #2b3a52) drop-shadow(0 1.5px 0 #2b3a52) drop-shadow(0 -1.5px 0 #2b3a52)'}:undefined;
 const QSVG={};
 const qsvg=(k,px)=>{const id=k+px;if(QSVG[id])return QSVG[id];const s=QSPR[k];let o='';s.g.forEach((r,y)=>{[...r].forEach((c,x)=>{if(c!=='.'&&QPAL[c])o+='<rect x="'+x*px+'" y="'+y*px+'" width="'+(px+.5)+'" height="'+(px+.5)+'" fill="'+QPAL[c]+'"/>'})});return QSVG[id]=o};
 const QSZ=(k)=>({w:QSPR[k].w,h:QSPR[k].g.length});
 const QSp=({k,px,style})=>{const z=QSZ(k);return html`<svg width=${z.w*px} height=${z.h*px} viewBox=${'0 0 '+z.w*px+' '+z.h*px} shapeRendering="crispEdges" style=${style} aria-hidden="true" dangerouslySetInnerHTML=${{__html:qsvg(k,px)}}></svg>`};
-const QSPD={kit:.042,frog:.056,rat:.038,beaver:.03,king:.026};
-const QPX={kit:3.4,frog:3.4,rat:3.8,beaver:4.8,king:5.8};
-const QWORD={kit:'baby beaver',frog:'frog',rat:'muskrat',beaver:'Big Beaver',king:'King Beaver'};
-const ADL=[
- {n:1,t:'Dam Patrol',d:'Only two notes today: home (1) and the 5th.',pool:[0,4],cnt:6,sp:.7,en:['kit']},
- {n:2,t:'Wet Paws',d:'Add the 3rd. Home, 3rd and 5th.',pool:[0,2,4],cnt:7,sp:.75,en:['kit']},
- {n:3,t:'Log Jam',d:'Same three notes, more beavers, a bit faster.',pool:[0,2,4],cnt:9,sp:.85,en:['kit']},
- {n:4,t:'Second Thoughts',d:'The 2nd joins the party.',pool:[0,1,2,4],cnt:8,sp:.8,en:['kit','frog']},
- {n:5,t:'Frog Hop',d:'All five notes: 1, 2, 3, 4, 5. Frogs hop faster.',pool:[0,1,2,3,4],cnt:8,sp:.85,en:['kit','frog']},
- {n:6,t:'Reed Rush',d:'Long wave. Stay calm and keep listening.',pool:[0,1,2,3,4],cnt:10,sp:.95,en:['kit','frog']},
- {n:7,t:'Guitar Duel',d:'Bonus: play each note on your guitar. Needs guitar input.',pool:[0,2,4],cnt:6,sp:.7,en:['kit','frog'],k:'play',opt:true},
- {n:8,t:'Muskrat Mob',d:'Muskrats join. Mixed wave, all five notes.',pool:[0,1,2,3,4],cnt:10,sp:1,en:['kit','frog','rat']},
- {n:9,t:'Big Beaver',d:'A Big Beaver needs 3 right answers to fall.',pool:[0,1,2,3,4],cnt:8,sp:.95,en:['kit','rat'],boss:{type:'beaver',hp:3}},
- {n:10,t:'King Beaver',d:'The king needs 6 right answers. He bites hard.',pool:[0,1,2,3,4],cnt:6,sp:.9,en:['kit','rat','frog'],boss:{type:'king',hp:6},king:true}];
-ADL.forEach(l=>{l.id='c1l'+l.n});
-const ADC=[{id:1,t:'The Beaver Dam',sub:'Wetlands',king:'King Beaver',levels:ADL},{id:2,t:'Goose Lake',sub:'Lake and prairie',lock:true},{id:3,t:'Boreal Forest',sub:'Forest and Rockies',lock:true},{id:4,t:'Arctic Tundra',sub:'The far north',lock:true}];
+const QSPD={kit:.042,frog:.056,rat:.038,beaver:.03,king:.026,gosling:.042,duck:.05,loon:.045,goose:.032,kgoose:.028,wolf:.05,lynx:.056,moose:.03,kmoose:.026,fox:.056,owl:.048,bear:.03,kbear:.026};
+const QPX={kit:3.4,frog:3.4,rat:3.8,beaver:4.8,king:5.8,gosling:3.4,duck:3.8,loon:3.8,goose:4.6,kgoose:5.4,wolf:4,lynx:4,moose:4.6,kmoose:5.2,fox:4,owl:4.2,bear:4.8,kbear:5.2};
+const mkL=(c,n,t,d,o)=>Object.assign({id:'c'+c+'l'+n,ch:c,n,t,d},o);
+const ADC=[
+ {id:1,t:'The Beaver Dam',sub:'Wetlands',king:'King Beaver',theme:1,
+  intro:'The dam is loud and wet. The beavers have strong opinions about pitch.',
+  kPre:'“That was a C sharp. It was supposed to be a C. This is war.”',kWin:'The king drops his crown and mutters: “Fine. That was a C. Impressive for a tone-deaf guy.”',
+  levels:[
+  mkL(1,1,'Dam Patrol','Only two notes today: home (1) and the 5th.',{pool:[0,4],cnt:6,sp:.7,en:['kit']}),
+  mkL(1,2,'Wet Paws','Add the 3rd. Home, 3rd and 5th.',{pool:[0,2,4],cnt:7,sp:.75,en:['kit']}),
+  mkL(1,3,'Log Jam','Same three notes, more beavers, a bit faster.',{pool:[0,2,4],cnt:9,sp:.85,en:['kit']}),
+  mkL(1,4,'Second Thoughts','The 2nd joins the party.',{pool:[0,1,2,4],cnt:8,sp:.8,en:['kit','frog']}),
+  mkL(1,5,'Frog Hop','All five notes: 1, 2, 3, 4, 5. Frogs hop faster.',{pool:[0,1,2,3,4],cnt:8,sp:.85,en:['kit','frog']}),
+  mkL(1,6,'Reed Rush','Long wave. Stay calm and keep listening.',{pool:[0,1,2,3,4],cnt:10,sp:.95,en:['kit','frog']}),
+  mkL(1,7,'Guitar Duel','Bonus: play each note on your guitar. Needs guitar input.',{pool:[0,2,4],cnt:6,sp:.7,en:['kit','frog'],k:'play',opt:true}),
+  mkL(1,8,'Muskrat Mob','Muskrats join. Mixed wave, all five notes.',{pool:[0,1,2,3,4],cnt:10,sp:1,en:['kit','frog','rat']}),
+  mkL(1,9,'Big Beaver','A Big Beaver needs 3 right answers to fall.',{pool:[0,1,2,3,4],cnt:8,sp:.95,en:['kit','rat'],boss:{type:'beaver',hp:3}}),
+  mkL(1,10,'King Beaver','The king needs 6 right answers. He bites hard.',{pool:[0,1,2,3,4],cnt:6,sp:.9,en:['kit','rat','frog'],boss:{type:'king',hp:6},king:true})]},
+ {id:2,t:'Goose Lake',sub:'Lake and prairie',king:'King Goose',theme:2,
+  intro:'The geese are loud, but they have perfect pitch. Very annoying. Now all 7 notes, then short phrases.',
+  kPre:'“HONK. That was flat. I say this as a goose with perfect pitch.”',kWin:'King Goose ruffles his feathers: “Fine. We will honk quieter. Slightly.”',
+  levels:[
+  mkL(2,1,'Pond Hop','Warm-up: five notes on the water.',{pool:[0,1,2,3,4],cnt:7,sp:.8,en:['gosling']}),
+  mkL(2,2,'Sixth Sense','The 6th joins in.',{pool:[0,1,2,3,4,5],cnt:8,sp:.8,en:['gosling','duck']}),
+  mkL(2,3,'Seventh Heaven','All 7 notes of the key. Take your time.',{pool:[0,1,2,3,4,5,6],cnt:8,sp:.85,en:['gosling','duck']}),
+  mkL(2,4,'Ducks in a Row','All 7 notes, a bigger flock.',{pool:[0,1,2,3,4,5,6],cnt:9,sp:.9,en:['duck','gosling']}),
+  mkL(2,5,'Two-Note Tune','First phrases! Tap 2 notes in the order you hear them.',{pool:[0,1,2,3,4],cnt:6,sp:.8,len:2,en:['gosling','duck']}),
+  mkL(2,6,'Echo Bay','Two-note phrases, all 7 notes.',{pool:[0,1,2,3,4,5,6],cnt:7,sp:.8,len:2,en:['duck','loon']}),
+  mkL(2,7,'Guitar Duel','Bonus: play the 2-note phrases on your guitar.',{pool:[0,2,4],cnt:5,sp:.7,len:2,en:['gosling','duck'],k:'play',opt:true}),
+  mkL(2,8,'Loon Chorus','Loons sing. You answer.',{pool:[0,1,2,3,4,5,6],cnt:8,sp:.85,len:2,en:['loon','duck','gosling']}),
+  mkL(2,9,'Big Goose','A Big Goose needs 3 right phrases.',{pool:[0,1,2,3,4,5,6],cnt:6,sp:.8,len:2,en:['duck','loon'],boss:{type:'goose',hp:3}}),
+  mkL(2,10,'King Goose','The king needs 5 right phrases. He honks on purpose.',{pool:[0,1,2,3,4,5,6],cnt:5,sp:.8,len:2,en:['loon','duck','gosling'],boss:{type:'kgoose',hp:5},king:true})]},
+ {id:3,t:'Boreal Forest',sub:'Forest and Rockies',king:'King Moose',theme:3,minor:true,
+  intro:'The forest is darker, and so is the key. This is the minor key: a sadder, moodier sound.',
+  kPre:'“You call that a minor third? I will show you minor.”',kWin:'King Moose lowers his antlers: “Not bad. For a canoe guy.”',
+  levels:[
+  mkL(3,1,'Dark Pines','Minor key. Home, the flat 3rd (b3) and the 5th.',{pool:[0,2,4],cnt:7,sp:.8,en:['wolf']}),
+  mkL(3,2,'Moonlit Trail','The flat 7th joins: 1, b3, 5, b7.',{pool:[0,2,4,6],cnt:8,sp:.8,en:['wolf','lynx']}),
+  mkL(3,3,'Howl','Five notes in minor.',{pool:[0,1,2,3,4],cnt:8,sp:.85,en:['wolf','lynx']}),
+  mkL(3,4,'Lynx Lurk','Six notes. Lynxes are quick.',{pool:[0,1,2,3,4,5],cnt:9,sp:.85,en:['lynx','wolf']}),
+  mkL(3,5,'All Seven Minor','Every note of the minor key.',{pool:[0,1,2,3,4,5,6],cnt:9,sp:.9,en:['lynx','wolf']}),
+  mkL(3,6,'Dark Phrase','Two-note phrases in minor.',{pool:[0,1,2,3,4],cnt:6,sp:.8,len:2,en:['wolf','lynx']}),
+  mkL(3,7,'Guitar Duel','Bonus: play minor phrases on your guitar.',{pool:[0,2,4],cnt:5,sp:.7,len:2,en:['wolf','lynx'],k:'play',opt:true}),
+  mkL(3,8,'Wolf Pack','Two-note phrases, all 7 notes.',{pool:[0,1,2,3,4,5,6],cnt:8,sp:.8,len:2,en:['wolf','lynx']}),
+  mkL(3,9,'Big Moose','A Big Moose needs 3 right phrases. Three notes each.',{pool:[0,1,2,3,4],cnt:5,sp:.75,len:3,en:['wolf'],boss:{type:'moose',hp:3}}),
+  mkL(3,10,'King Moose','The king needs 5 right phrases. Three notes each.',{pool:[0,1,2,3,4,5,6],cnt:5,sp:.75,len:3,en:['wolf','lynx'],boss:{type:'kmoose',hp:5},king:true})]},
+ {id:4,t:'Arctic Tundra',sub:'The far north',king:'King Polar Bear',theme:4,rkey:true,
+  intro:'The hardest one. Long phrases, and every enemy sings in a new key. Listen to the key first.',
+  kPre:'“Every phrase. Every key. No mercy.”',kWin:'King Polar Bear sighs: “Okay. That was impressive. Keep the campsite. And the fish.”',
+  levels:[
+  mkL(4,1,'Cold Start','New key every enemy. Phrases of 3 notes.',{pool:[0,1,2,3,4],cnt:5,sp:.75,len:3,en:['fox']}),
+  mkL(4,2,'Snow Squall','3 notes, all 7 scale notes.',{pool:[0,1,2,3,4,5,6],cnt:5,sp:.75,len:3,en:['fox','owl']}),
+  mkL(4,3,'Fox Trot','Phrases of 4 notes.',{pool:[0,1,2,3,4],cnt:5,sp:.75,len:4,en:['fox','owl']}),
+  mkL(4,4,'Owl Hoot','4 notes, all 7 scale notes.',{pool:[0,1,2,3,4,5,6],cnt:6,sp:.75,len:4,en:['owl','fox']}),
+  mkL(4,5,'Whiteout','Longer wave. Keep your head.',{pool:[0,1,2,3,4,5,6],cnt:7,sp:.75,len:4,en:['owl','fox']}),
+  mkL(4,6,'Ice Fields','Phrases of 5 notes.',{pool:[0,1,2,3,4],cnt:5,sp:.7,len:5,en:['fox','owl']}),
+  mkL(4,7,'Guitar Duel','Bonus: play 3-note phrases in any key.',{pool:[0,2,4],cnt:4,sp:.7,len:3,en:['fox','owl'],k:'play',opt:true}),
+  mkL(4,8,'Blizzard','5 notes, all 7 scale notes.',{pool:[0,1,2,3,4,5,6],cnt:6,sp:.7,len:5,en:['owl','fox']}),
+  mkL(4,9,'Big Polar Bear','A Big Polar Bear needs 3 right phrases of 4 notes.',{pool:[0,1,2,3,4,5,6],cnt:4,sp:.7,len:4,en:['fox','owl'],boss:{type:'bear',hp:3}}),
+  mkL(4,10,'King Polar Bear','The final king. 5 right phrases of 5 notes.',{pool:[0,1,2,3,4,5,6],cnt:4,sp:.7,len:5,en:['owl','fox'],boss:{type:'kbear',hp:5},king:true})]}];
 const ADS=[
  {id:'e1',b:'Ears',i:'👂',t:'Steady Ear',d:'Enemies walk 15% slower.',c:1},
  {id:'e2',b:'Ears',i:'🎵',t:'Home Hum',d:'A soft home note plays under every enemy note.',c:2,r:'e1'},
@@ -1995,45 +2054,63 @@ const ADS=[
  {id:'s5',b:'Spells',i:'❤️',t:'Campfire Heal',d:'Restore 1 heart. 1 use per level.',c:3,r:'s1'},
  {id:'b1',b:'Camp',i:'⛺',t:'Thick Tent',d:'+2 hearts.',c:1},
  {id:'b2',b:'Camp',i:'💪',t:'Bigger Heart',d:'+3 hearts.',c:2,r:'b1'},
- {id:'b3',b:'Camp',i:'🛡️',t:'Second Chance',d:'The first enemy to reach camp each level does no damage.',c:3,r:'b2'}];
+ {id:'b3',b:'Camp',i:'🛡️',t:'Second Chance',d:'The first enemy to reach camp each level does no damage.',c:3,r:'b2'},
+ {id:'g1',b:'Guitar',i:'🏷️',t:'Name Tag',d:'In guitar levels, shows the name of the note you need to play.',c:1},
+ {id:'g2',b:'Guitar',i:'🎸',t:'Power Strum',d:'In guitar levels, every right note pushes all enemies back.',c:2,r:'g1'},
+ {id:'g3',b:'Guitar',i:'🔥',t:'Amp Up',d:'In guitar levels, your hits do double damage to bosses.',c:3,r:'g2'}];
 const qPerk=(k)=>{const h=(id)=>!!k[id];return{
  slow:(h('e1')?.85:1)*(h('e3')?.75:1),hum:h('e2'),
  fz:h('s1')?(h('s3')?2:1):0,fzLen:h('s3')?10:6,hn:h('s2')?(h('s4')?2:1):0,hnHide:h('s4')?3:2,hl:h('s5')?1:0,
- hearts:5+(h('b1')?2:0)+(h('b2')?3:0),shield:h('b3')}};
+ hearts:5+(h('b1')?2:0)+(h('b2')?3:0),shield:h('b3'),gname:h('g1'),gpush:h('g2'),amp:h('g3')}};
 const qStarsTotal=(st)=>Object.values(st.s).reduce((a,b)=>a+b,0);
 const qSpent=(st)=>ADS.reduce((a,x)=>a+(st.k[x.id]?x.c:0),0);
 const qPts=(st)=>qStarsTotal(st)-qSpent(st);
 const qUnlocked=(levels,st,i)=>{let j=i-1;while(j>=0&&levels[j].opt)j--;return j<0||(st.s[levels[j].id]||0)>=1};
+const qChOk=(st,ci)=>ci===0||(st.s[ADC[ci-1].levels[9].id]||0)>=1;
 function useQuest(){
  const [st,setSt]=useState(()=>{try{const o=JSON.parse(localStorage.getItem('fl-quest')||'{}');return{s:o.s||{},k:o.k||{},seen:!!o.seen,pace:o.pace||'relax'}}catch(e){return{s:{},k:{},seen:false,pace:'relax'}}});
  const save=(fn)=>setSt(o=>{const n=fn(o);try{localStorage.setItem('fl-quest',JSON.stringify(n))}catch(e){}return n});
  return{st,save}}
 /* audio helpers */
-const qCadence=(T)=>{hush('ear');VTAG='ear';try{const ch=(r,t)=>QI.maj.forEach((v,i)=>pluck(r+v,t+i*.012,1.3,.15));ch(T,0);ch(T+5,.95);ch(T+7,1.9);ch(T,2.85)}finally{VTAG=null}};
-const qNote=(m,T,hum)=>{hush('ear');VTAG='ear';try{if(hum)pluck(T-12,0,3,.1);pluck(m,0,2.2,.24)}finally{VTAG=null}};
-
-function QScene({S,frozen}){
+const qCadence=(T,minor)=>{hush('ear');VTAG='ear';try{const q=minor?QI.min:QI.maj;const ch=(r,t)=>q.forEach((v,i)=>pluck(r+v,t+i*.012,1.3,.15));ch(T,0);ch(T+5,.95);ch(T+7,1.9);ch(T,2.85)}finally{VTAG=null}};
+const qSeq=(ms,T,hum)=>{hush('ear');VTAG='ear';try{if(hum)pluck(T-12,0,ms.length*.62+1.5,.1);ms.forEach((m,i)=>pluck(m,i*.62,ms.length>1?1.3:2.2,.24))}finally{VTAG=null}};
+const QTH={
+ 1:{sky:['#9fd8ff','#e6f6ff'],h1:'#7bbf7a',h2:'#5fae62',wat:'#4aa3d8',wl:'#b9e4fb',gr:['#78c95a','#4ea244'],pa:'#c9a766',pe:'#a88a4e'},
+ 2:{sky:['#7ec8f2','#d8f1ff'],h1:'#cfc45e',h2:'#b6ad4c',wat:'#3d8fd6',wl:'#a9d6f7',gr:['#b9cf5a','#8fb040'],pa:'#d6b878',pe:'#b3924f'},
+ 3:{sky:['#a9bdd0','#dbe5ee'],h1:'#4d6b66',h2:'#3b5750',wat:'#3f7c9a',wl:'#9ccbe0',gr:['#2f7a4a','#245f3a'],pa:'#8b6b45',pe:'#6a4f30'},
+ 4:{sky:['#cfe8f7','#f3f9fd'],h1:'#e3eef6',h2:'#cfe0ec',wat:'#a9d6ee',wl:'#ffffff',gr:['#f4f9fd','#d9e8f3'],pa:'#c4d4e2',pe:'#9fb4c7'}};
+function QScene({S,frozen,th}){
+ const T=QTH[th]||QTH[1];
  const ex=(x)=>52+x*270,base=167;
- const ens=[...S.en].sort((a,b)=>b.x-a.x),front=S.en.length?S.en.reduce((a,b)=>b.x<a.x?b:a):null;
+ const front=S.en.length?S.en.reduce((a,b)=>b.x<a.x?b:a):null;
+ const stalk=(p,i)=>th===2?html`<g key=${'r'+i}><rect x=${p[0]} y=${p[1]-18} width="2" height="22" fill="#a08a2c"/><ellipse cx=${p[0]+1} cy=${p[1]-22} rx="3.5" ry="8" fill="#e8c840"/></g>`
+  :th===3?html`<g key=${'r'+i}><rect x=${p[0]} y=${p[1]-6} width="3" height="10" fill="#4a3320"/><polygon points=${(p[0]-9)+','+(p[1]-4)+' '+(p[0]+1.5)+','+(p[1]-34)+' '+(p[0]+12)+','+(p[1]-4)} fill="#1f5a36"/></g>`
+  :th===4?html`<g key=${'r'+i}><polygon points=${(p[0]-6)+','+(p[1]+2)+' '+(p[0]+1)+','+(p[1]-28)+' '+(p[0]+8)+','+(p[1]+2)} fill="#cfeaf8" stroke="#8fc3e0" strokeWidth="1.5"/></g>`
+  :html`<g key=${'r'+i}><rect x=${p[0]} y=${p[1]-20} width="2.5" height="24" fill="#5c7a2c"/><rect x=${p[0]-2} y=${p[1]-30} width="6.5" height="13" rx="3" fill="#7a4b2a"/></g>`;
+ const struct=th===2?html`<g>${[0,1,2].map(i=>html`<ellipse key=${i} cx=${346+(i%2)*8-4} cy=${160-i*22} rx="24" ry="13" fill=${i%2?'#e8c840':'#d9b330'} stroke="#8a6d10" strokeWidth="2"/>`)}<path d="M330 150 h32 M330 128 h32" stroke="#8a6d10" strokeWidth="1.5"/></g>`
+  :th===3?html`<g><path d="M318 172 V110 Q346 70 372 110 V172Z" fill="#6b7280" stroke="#3b4150" strokeWidth="2"/><path d="M330 172 V128 Q346 104 362 128 V172Z" fill="#14161c"/></g>`
+  :th===4?html`<g><path d="M318 172 V112 Q346 66 374 112 V172Z" fill="#e6f4fc" stroke="#8fc3e0" strokeWidth="2.5"/><path d="M330 172 V130 Q346 106 362 130 V172Z" fill="#5aa6d0"/></g>`
+  :html`<g><rect x="326" y="92" width="40" height="80" rx="6" fill="#7a4b2a"/>${[0,1,2,3,4].map(i=>html`<rect key=${i} x=${324+(i%2)*4} y=${94+i*16} width="40" height="11" rx="5.5" fill=${i%2?'#9a6638':'#8a5a34'} stroke="#5e3b20" strokeWidth="1.5"/>`)}</g>`;
  return html`<svg viewBox="0 0 360 190" width="100%" style=${{display:'block',borderRadius:16}} role="img" aria-label="Battlefield: enemies walk toward your camp on the left">
-  <defs><linearGradient id="qsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9fd8ff"/><stop offset="1" stopColor="#e6f6ff"/></linearGradient>
-   <linearGradient id="qgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#78c95a"/><stop offset="1" stopColor="#4ea244"/></linearGradient></defs>
+  <defs><linearGradient id="qsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor=${T.sky[0]}/><stop offset="1" stopColor=${T.sky[1]}/></linearGradient>
+   <linearGradient id="qgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor=${T.gr[0]}/><stop offset="1" stopColor=${T.gr[1]}/></linearGradient></defs>
   <rect width="360" height="190" fill="url(#qsky)"/>
-  <path d="M0 96 Q50 62 110 90 T230 84 T360 88 V120 H0Z" fill="#7bbf7a"/><path d="M0 104 Q70 84 140 102 T300 98 T360 104 V124 H0Z" fill="#5fae62"/>
-  <rect y="108" width="360" height="22" fill="#4aa3d8"/><path d="M20 116 h30 M120 120 h26 M210 114 h34 M290 120 h28" stroke="#b9e4fb" strokeWidth="2" strokeLinecap="round"/>
+  ${th===3&&html`<g><polygon points="0,100 60,40 120,100" fill="#7a8a9a"/><polygon points="60,40 49,56 60,52 70,57" fill="#fff"/><polygon points="90,100 170,28 250,100" fill="#8a99a8"/><polygon points="170,28 156,48 170,43 184,49" fill="#fff"/><polygon points="220,100 290,46 360,100" fill="#7a8a9a"/><polygon points="290,46 279,62 290,57 301,63" fill="#fff"/></g>`}
+  <path d="M0 96 Q50 62 110 90 T230 84 T360 88 V120 H0Z" fill=${T.h1}/><path d="M0 104 Q70 84 140 102 T300 98 T360 104 V124 H0Z" fill=${T.h2}/>
+  <rect y="108" width="360" height="22" fill=${T.wat}/><path d="M20 116 h30 M120 120 h26 M210 114 h34 M290 120 h28" stroke=${T.wl} strokeWidth="2" strokeLinecap="round"/>
   <rect y="124" width="360" height="66" fill="url(#qgr)"/>
-  <rect y="140" width="360" height="30" fill="#c9a766"/><rect y="140" width="360" height="3" fill="#a88a4e"/><rect y="167" width="360" height="3" fill="#a88a4e"/>
-  ${[[70,124],[150,122],[250,124],[300,121]].map((p,i)=>html`<g key=${'r'+i}><rect x=${p[0]} y=${p[1]-20} width="2.5" height="24" fill="#5c7a2c"/><rect x=${p[0]-2} y=${p[1]-30} width="6.5" height="13" rx="3" fill="#7a4b2a"/></g>`)}
-  <g><rect x="326" y="92" width="40" height="80" rx="6" fill="#7a4b2a"/>${[0,1,2,3,4].map(i=>html`<rect key=${i} x=${324+(i%2)*4} y=${94+i*16} width="40" height="11" rx="5.5" fill=${i%2?'#9a6638':'#8a5a34'} stroke="#5e3b20" strokeWidth="1.5"/>`)}</g>
+  <rect y="140" width="360" height="30" fill=${T.pa}/><rect y="140" width="360" height="3" fill=${T.pe}/><rect y="167" width="360" height="3" fill=${T.pe}/>
+  ${[[70,124],[150,122],[250,124],[300,121]].map(stalk)}
+  ${struct}
   <g><polygon points="2,167 28,120 54,167" fill="#e8574d" stroke="#8d2c2c" strokeWidth="2"/><polygon points="28,120 38,167 18,167" fill="#7a2020"/>
    <ellipse cx="62" cy="166" rx="9" ry="3" fill="#3a2a1a" opacity=".5"/><path d="M57 166 q5 -16 5 -16 q5 8 5 16z" fill="#ffb02e"/><path d="M60 166 q2 -9 2 -9 q3 5 3 9z" fill="#fff3a0"/></g>
   <g transform=${'translate(70 '+(base-52)+')'}><g className="wbob">${html`<svg x="0" y="0" width="42" height="52" viewBox="0 0 42 52" shapeRendering="crispEdges" dangerouslySetInnerHTML=${{__html:qsvg('hero',3.5)}}></svg>`}</g></g>
-  ${ens.map(e=>{const z=QSZ(e.type),px=QPX[e.type],w=z.w*px,h=z.h*px;const isF=front&&e.id===front.id;
+  ${S.en.map(e=>{const z=QSZ(e.type),px=QPX[e.type],w=z.w*px,h=z.h*px;const isF=front&&e.id===front.id;
    return html`<g key=${e.id} transform=${'translate('+(ex(e.x)-w/2)+' '+(base-h)+')'}>
     ${isF&&html`<ellipse cx=${w/2} cy=${h-1} rx=${w*.6} ry="5" fill="none" stroke="#ffd93a" strokeWidth="2.5" opacity=".9"/>`}
-    <g className=${frozen?'':'wbob'} style=${{animationDelay:(e.id%5)*.1+'s'}}><svg x="0" y="0" width=${w} height=${h} viewBox=${'0 0 '+w+' '+h} shapeRendering="crispEdges" dangerouslySetInnerHTML=${{__html:qsvg(e.type,px)}}></svg></g>
+    <g className=${frozen?'':'wbob'} style=${{animationDelay:(e.id%5)*.1+'s'}}><svg x="0" y="0" width=${w} height=${h} viewBox=${'0 0 '+w+' '+h} shapeRendering="crispEdges" style=${qOl(e.type)} dangerouslySetInnerHTML=${{__html:qsvg(e.type,px)}}></svg></g>
     ${frozen&&html`<rect x="-2" y="-2" width=${w+4} height=${h+4} rx="6" fill="#bfeaff" opacity=".55" stroke="#7cc8ff" strokeWidth="2"/>`}
-    ${e.hp>1&&html`<g>${Array.from({length:e.hpMax},(_,i)=>html`<rect key=${i} x=${w/2-e.hpMax*5+i*10} y="-8" width="8" height="5" rx="2" fill=${i<e.hp?'#e5484d':'#3b3b46'}/>`)}</g>`}
+    ${e.hpMax>1&&html`<g>${Array.from({length:e.hpMax},(_,i)=>html`<rect key=${i} x=${w/2-e.hpMax*5+i*10} y="-8" width="8" height="5" rx="2" fill=${i<e.hp?'#e5484d':'#3b3b46'}/>`)}</g>`}
     ${isF&&html`<g transform=${'translate('+(w/2-13)+' -34)'}><g className="wbob"><rect width="26" height="22" rx="8" fill="#fffbe6" stroke="#caa500" strokeWidth="2"/><text x="13" y="17" textAnchor="middle" fontSize="15" fontWeight="800" fontFamily="Arial" fill="#7a5a00">♪</text></g></g>`}
    </g>`})}
   ${S.fx.map(f=>{const x=ex(f.x),a=Math.max(0,1-(S.t-f.t)/.9);return f.k==='puff'?html`<g key=${f.id} transform=${'translate('+x+' '+(base-24)+')'}><circle r=${8+(S.t-f.t)*34} fill="#fff" opacity=${a*.6}/><text y=${-(S.t-f.t)*26} textAnchor="middle" fontSize="16" fontWeight="800" fontFamily="Arial" fill="#ffd93a" stroke="#7a5a00" strokeWidth=".6" opacity=${a}>${f.tx}</text></g>`
@@ -2041,85 +2118,91 @@ function QScene({S,frozen}){
   ${frozen&&html`<rect width="360" height="190" fill="#bfeaff" opacity=".18"/>`}
  </svg>`}
 
-function RushFight({lv,q,sel,mic,onResult,onExit,onNext,onTree,nextOk}){
- const kind=lv.k||'name',perk=qPerk(q.st.k),prev=q.st.s[lv.id]||0;
- const T0=48+MAJ[sel.i],IV=E_IV.maj,LB=E_LAB.maj,nm=(pc)=>(sel.i>=7?FL:SH)[mod(pc)];
+function RushFight({lv,q,sel,mic,onResult,onExit,onNext,onTree,nextOk,nextLabel}){
+ const C=ADC[lv.ch-1],kind=lv.k||'name',perk=qPerk(q.st.k),prev=q.st.s[lv.id]||0,len=lv.len||1,minor=!!C.minor,rk=!!C.rkey;
+ const T0=48+MAJ[sel.i],IV=minor?E_IV.min:E_IV.maj,LB=E_LAB[minor?'min':'maj'],nm=(pc)=>(sel.i>=7?FL:SH)[mod(pc)];
  const [ph,setPh]=useState('ready'),[,setTk]=useState(0),[res,setRes]=useState(null),[msg,setMsg]=useState('');
- const sim=useRef(null),raf=useRef(0),tms=useRef([]),pace=q.st.pace;
+ const sim=useRef(null),raf=useRef(0);
  const mul=.85;
- useEffect(()=>()=>{cancelAnimationFrame(raf.current);tms.current.forEach(clearTimeout);hush('ear');if(sim.current)sim.current.over=true;try{delete window.__RF}catch(e){}},[]);
+ useEffect(()=>()=>{cancelAnimationFrame(raf.current);hush('ear');if(sim.current)sim.current.over=true;try{delete window.__RF}catch(e){}},[]);
  const front=(S)=>S.en.length?S.en.reduce((a,b)=>b.x<a.x?b:a):null;
- const midOf=(d)=>T0+12*rnd(2)+IV[d];
- const pickDeg=(S)=>{let d;do{d=lv.pool[rnd(lv.pool.length)]}while(d===S.lastDeg&&lv.pool.length>1);S.lastDeg=d;return d};
+ const reseq=(S,f)=>{const seq=[];for(let i=0;i<len;i++){let d;do{d=lv.pool[rnd(lv.pool.length)]}while(lv.pool.length>1&&i>0&&d===seq[i-1]);seq.push(d)}
+  f.seq=seq;f.pos=0;f.o=12*rnd(2);f.mid=seq.map(d=>f.T+f.o+IV[d])};
  const fx=(S,k,x,tx)=>S.fx.push({id:++S.id,k,x,tx,t:S.t});
- const playFront=(S)=>{const f=front(S);if(f)qNote(f.midi,T0,perk.hum)};
+ const playFront=(S)=>{const f=front(S);if(f)qSeq(f.mid,f.T,perk.hum)};
  const finish=(S,win)=>{if(S.over)return;S.over=true;S.fx=[];cancelAnimationFrame(raf.current);
   const stars=win?(S.lost<=1?3:S.lost<=3?2:1):0;
   setRes({win,stars,lost:S.lost,hits:S.hits,miss:S.miss,prev});setPh(win?'win':'lose');onResult(lv,stars);setTk(k=>k+1)};
  const hit=(S,f)=>{f.hp--;S.hits++;
   if(f.hp<=0){S.en=S.en.filter(e=>e!==f);fx(S,'puff',f.x,f.boss?'KO!':'+1');setMsg('')}
-  else{f.deg=pickDeg(S);f.midi=midOf(f.deg);f.x=Math.min(1.04,f.x+.1);S.target=null;fx(S,'puff',f.x,'HIT');setMsg('Hit! Again.')}};
- const miss=(S,f,deg)=>{S.miss++;f.x-=.07;S.hidden.push(deg);fx(S,'miss',f.x,'✗');S.playPending=true;S.noteAt=S.t+.3;setMsg(deg==null?'':'Not the '+E_WORD[deg]+'. Listen again.')};
+  else{reseq(S,f);f.x=Math.min(1.04,f.x+.1);S.target=null;fx(S,'puff',f.x,'HIT');setMsg('Hit! Again.')}};
+ const got=(S,f,gt)=>{f.pos++;
+  if(gt&&perk.gpush)S.en.forEach(e=>{e.x=Math.min(1.04,e.x+.06)});
+  if(f.pos>=f.seq.length){if(gt&&perk.amp&&f.hp>1)f.hp--;hit(S,f)}
+  else{S.hidden=[];fx(S,'puff',f.x,f.pos+'/'+f.seq.length);setMsg('Good. Next note.')}};
+ const miss=(S,f,deg)=>{S.miss++;f.x-=.07;f.pos=0;S.hidden=[];fx(S,'miss',f.x,'✗');S.playPending=true;S.noteAt=S.t+.3;setMsg(deg==null?'':'Not the '+E_WORD[deg]+'. Listen again from the start.')};
  const leak=(S,f)=>{
   if(S.shield){S.shield=false;fx(S,'hurt',f.x,'Safe!');setMsg('Second Chance saved you.')}
   else{const d=f.boss?3:1;S.hearts-=d;S.lost+=d;fx(S,'hurt',f.x,'-'+d+' ♥');VTAG='ear';try{pluck(38,0,.5,.3)}finally{VTAG=null}}
-  if(f.boss){f.x=1.04;f.deg=pickDeg(S);f.midi=midOf(f.deg);S.target=null}else S.en=S.en.filter(e=>e!==f);
+  if(f.boss){f.x=1.04;reseq(S,f);S.target=null}else S.en=S.en.filter(e=>e!==f);
   if(S.hearts<=0){S.hearts=0;finish(S,false)}};
  const update=(S,dt)=>{S.t+=dt;const frozen=S.t<S.freezeUntil||S.t<S.hold;
-  if(S.spawned<lv.cnt&&S.t>=S.next&&S.en.length<3){const last=S.spawned===lv.cnt-1&&lv.boss,type=last?lv.boss.type:lv.en[rnd(lv.en.length)],deg=pickDeg(S);
-   S.en.push({id:++S.id,type,x:1.04,hp:last?lv.boss.hp:1,hpMax:last?lv.boss.hp:1,deg,midi:midOf(deg),v:QSPD[type]*lv.sp*S.mul*perk.slow,boss:!!last});S.spawned++;S.next=S.t+5.2/Math.max(.7,S.mul)}
+  if(S.spawned<lv.cnt&&S.t>=S.next&&S.en.length<3){const last=S.spawned===lv.cnt-1&&lv.boss,type=last?lv.boss.type:lv.en[rnd(lv.en.length)];
+   const e={id:++S.id,type,x:1.04,hp:last?lv.boss.hp:1,hpMax:last?lv.boss.hp:1,T:rk?48+rnd(12):T0,v:QSPD[type]*lv.sp*S.mul*perk.slow,boss:!!last};reseq(S,e);
+   S.en.push(e);S.spawned++;S.next=S.t+(5.2+2.2*(len-1))/Math.max(.7,S.mul)}
   if(!frozen)S.en.forEach(e=>{e.x-=e.v*dt});
   let f=front(S);if(f&&f.x<=.07&&!S.over){leak(S,f);f=front(S)}
   if(S.over)return;
-  if(f&&S.target!==f.id){S.target=f.id;S.hidden=[];S.playPending=true;S.noteAt=S.t+.25}
+  if(f&&S.target!==f.id){S.target=f.id;S.hidden=[];S.playPending=true;
+   if(rk&&S.curT!==f.T){S.curT=f.T;qCadence(f.T,minor);S.hold=Math.max(S.hold,S.t+4.1);S.noteAt=S.t+4.2}else S.noteAt=S.t+.25}
   if(S.playPending&&S.t>=S.noteAt){S.playPending=false;playFront(S)}
   S.fx=S.fx.filter(x=>S.t-x.t<.9);
   if(!S.en.length&&S.spawned>=lv.cnt)finish(S,true)};
  const step=(ts)=>{const S=sim.current;if(!S||S.over)return;if(S.last==null)S.last=ts;const dt=Math.min(.05,(ts-S.last)/1000)*(window.__rfSpeed||1);S.last=ts;
   if(!S.paused)update(S,dt);if(ts-S.rt>30){S.rt=ts;setTk(k=>k+1)}if(!S.over)raf.current=requestAnimationFrame(step)};
- const start=()=>{const S={t:0,last:null,rt:0,en:[],spawned:0,next:4.4,hold:0,freezeUntil:0,hearts:perk.hearts,maxH:perk.hearts,uses:{f:perk.fz,h:perk.hn,e:perk.hl},shield:perk.shield,lost:0,miss:0,hits:0,target:null,hidden:[],fx:[],id:0,lastDeg:null,paused:false,mul,over:false,playPending:false,noteAt:0,lv};
-  sim.current=S;window.__RF=S;setPh('run');setRes(null);setMsg('');qCadence(T0);raf.current=requestAnimationFrame(step)};
- const answer=(d)=>{const S=sim.current;if(!S||S.over||ph!=='run'||kind!=='name'||S.paused)return;const f=front(S);if(!f)return;if(d===f.deg)hit(S,f);else miss(S,f,d);setTk(k=>k+1)};
+ const start=()=>{const S={t:0,last:null,rt:0,en:[],spawned:0,next:4.4,hold:0,freezeUntil:0,hearts:perk.hearts,maxH:perk.hearts,uses:{f:perk.fz,h:perk.hn,e:perk.hl},shield:perk.shield,lost:0,miss:0,hits:0,target:null,hidden:[],fx:[],id:0,paused:false,mul,over:false,playPending:false,noteAt:0,curT:null,lv};
+  sim.current=S;window.__RF=S;setPh('run');setRes(null);setMsg('');if(!rk)qCadence(T0,minor);S.hold=rk?0:4.2;raf.current=requestAnimationFrame(step)};
+ const answer=(d)=>{const S=sim.current;if(!S||S.over||ph!=='run'||kind!=='name'||S.paused)return;const f=front(S);if(!f||S.t<S.hold&&rk)return;if(d===f.seq[f.pos])got(S,f,false);else miss(S,f,d);setTk(k=>k+1)};
  useEffect(()=>{const S=sim.current,h=mic.heard;if(!S||S.over||ph!=='run'||kind!=='play'||!h||S.paused)return;const f=front(S);if(!f)return;
-  if(h.pc===mod(f.midi)){hit(S,f)}else{S.miss++;f.x-=.04;setMsg('That was '+nm(h.pc)+'. Keep looking.')}},[mic.heard&&mic.heard.id]);
+  if(h.pc===mod(f.mid[f.pos])){got(S,f,true)}else{S.miss++;f.x-=.04;setMsg('That was '+nm(h.pc)+'. Keep looking.')}},[mic.heard&&mic.heard.id]);
  const cast=(w)=>{const S=sim.current;if(!S||S.over||ph!=='run')return;const f=front(S);
   if(w==='f'&&S.uses.f>0&&S.t>=S.freezeUntil){S.uses.f--;S.freezeUntil=S.t+perk.fzLen;fx(S,'hurt',f?f.x:.5,'Freeze!')}
-  if(w==='h'&&S.uses.h>0&&f&&kind==='name'){const wr=lv.pool.filter(d=>d!==f.deg&&!S.hidden.includes(d)).sort(()=>Math.random()-.5).slice(0,perk.hnHide);if(wr.length){S.uses.h--;S.hidden.push(...wr)}}
+  if(w==='h'&&S.uses.h>0&&f&&kind==='name'){const need=f.seq[f.pos];const wr=lv.pool.filter(d=>d!==need&&!S.hidden.includes(d)).sort(()=>Math.random()-.5).slice(0,perk.hnHide);if(wr.length){S.uses.h--;S.hidden.push(...wr)}}
   if(w==='e'&&S.uses.e>0&&S.hearts<S.maxH){S.uses.e--;S.hearts++;S.lost=Math.max(0,S.lost-1)}
   setTk(k=>k+1)};
- const S=sim.current,frozen=!!S&&(S.t<S.freezeUntil);
+ const S=sim.current,frozen=!!S&&(S.t<S.freezeUntil),fr=S&&ph==='run'?front(S):null;
  const spells=[['f','❄️','Freeze'],['h','💡','Hint'],['e','❤️','Heal']].filter(x=>(x[0]==='f'?perk.fz:x[0]==='h'?perk.hn:perk.hl)>0);
- const needMic=kind==='play'&&!mic.on;
+ const needMic=kind==='play'&&!mic.on,big=lv.pool.length>5;
  return html`<div className="card" style=${{padding:'12px'}}>
   <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:8}}>
-   <div><div className="eye" style=${{margin:0}}>The Beaver Dam · Level ${lv.n}</div><b style=${{fontSize:17}}>${lv.t}</b></div>
+   <div><div className="eye" style=${{margin:0}}>${C.t+' · Level '+lv.n}</div><b style=${{fontSize:17}}>${lv.t}</b></div>
    <div style=${{display:'flex',gap:6}}>${ph==='run'&&Bx(false,()=>{const S=sim.current;if(S){S.paused=!S.paused;S.last=null;setTk(k=>k+1)}},S&&S.paused?'▶':'⏸')}${Bx(false,()=>{if(sim.current)sim.current.over=true;onExit()},'Retreat')}</div></div>
   ${S&&ph!=='ready'?html`<div style=${{display:'flex',alignItems:'center',gap:8,margin:'0 0 8px',flexWrap:'wrap'}}>
     <div aria-label=${'Hearts '+S.hearts+' of '+S.maxH} style=${{display:'flex',gap:2,flexWrap:'wrap',fontSize:18}}>${Array.from({length:S.maxH},(_,i)=>html`<span key=${i} style=${{color:i<S.hearts?'#ff4d5e':'#33415c'}}>♥</span>`)}</div>
     <div className="mu" style=${{marginLeft:'auto'}}>${S.spawned-S.en.length}/${lv.cnt} beaten</div></div>`:null}
-  ${S?html`<${QScene} S=${S} frozen=${frozen}/>`:html`<${QScene} S=${{en:[],fx:[],t:0}} frozen=${false}/>`}
+  ${S?html`<${QScene} S=${S} frozen=${frozen} th=${C.theme}/>`:html`<${QScene} S=${{en:[],fx:[],t:0}} frozen=${false} th=${C.theme}/>`}
   ${ph==='ready'&&html`<div style=${{marginTop:10}}>
     <div className="mu">${lv.d}</div>
-    <div className="mu" style=${{marginTop:6}}>Key of ${nm(MAJ[sel.i])} major. First you hear the key, then each enemy plays a note. ${kind==='name'?'Tap its number before it reaches camp.':'Play its note on your guitar.'}</div>
-    ${lv.king&&html`<div style=${{margin:'8px 0',padding:'8px 12px',borderRadius:12,background:'#2a1c10',border:'1px solid #8a5a34',color:'#ffd9a3'}}>King Beaver: “That was a C sharp. It was supposed to be a C. This is war.”</div>`}
-    
-    <div className="mu">${perk.hearts} hearts${spells.length?' · Spells: '+spells.map(x=>x[2]+' ×'+(x[0]==='f'?perk.fz:x[0]==='h'?perk.hn:perk.hl)).join(', '):' · No spells yet. Win stars and open the Skill tree.'}</div>
+    <div className="mu" style=${{marginTop:6}}>${rk?'Each enemy sings in a new key. You hear the key first, then its notes.':'Key of '+nm(MAJ[sel.i])+(minor?' minor':' major')+'. First you hear the key, then each enemy plays '+(len>1?'a '+len+'-note phrase':'a note')+'.'} ${kind==='name'?(len>1?'Tap the '+len+' notes in the order you hear them.':'Tap its number before it reaches camp.'):(len>1?'Play the '+len+' notes on your guitar, in order.':'Play its note on your guitar.')}</div>
+    ${lv.king&&html`<div style=${{margin:'8px 0',padding:'8px 12px',borderRadius:12,background:'#2a1c10',border:'1px solid #8a5a34',color:'#ffd9a3'}}>${C.king}: ${C.kPre}</div>`}
+    <div className="mu" style=${{marginTop:6}}>${perk.hearts} hearts${spells.length?' · Spells: '+spells.map(x=>x[2]+' ×'+(x[0]==='f'?perk.fz:x[0]==='h'?perk.hn:perk.hl)).join(', '):' · No spells yet. Win stars and open the Skill tree.'}</div>
     <div className="row">${Bx(false,start,'▶ Start battle','go',needMic)}</div>
     ${needMic&&html`<div className="mu">Turn on guitar input first (the section above the map).</div>`}</div>`}
   ${ph==='run'&&html`<div style=${{marginTop:10}}>
-    <div style=${{display:'flex',gap:6,flexWrap:'wrap',marginBottom:8}}>${Bx(false,()=>S&&playFront(S),'🔊 Replay note')}${Bx(false,()=>{const S=sim.current;if(S){qCadence(T0);S.hold=S.t+4}},'🎹 Key')}${spells.map(x=>html`<button key=${x[0]} className="b" disabled=${!S||(x[0]==='f'?S.uses.f<1:x[0]==='h'?S.uses.h<1||kind!=='name':S.uses.e<1||S.hearts>=S.maxH)} onClick=${()=>cast(x[0])}>${x[1]} ${x[2]} ×${S?S.uses[x[0]]:0}</button>`)}</div>
-    ${kind==='name'?html`<div className="agrid">${lv.pool.map(d=>html`<button key=${d} className="card2" disabled=${!S||S.hidden.includes(d)} onClick=${()=>answer(d)} style=${S&&S.hidden.includes(d)?{opacity:.25}:null}><b style=${{fontSize:24}}>${LB[d]}</b><small>${E_WORD[d]}</small></button>`)}</div>`
-     :html`<div className="big" style=${{textAlign:'center',color:'#34d399'}}>🎸 Find the note you hear on your guitar</div>`}
+    <div style=${{display:'flex',gap:6,flexWrap:'wrap',marginBottom:8}}>${Bx(false,()=>S&&playFront(S),'🔊 Replay')}${Bx(false,()=>{const S=sim.current,f=S&&front(S);if(S){qCadence(f?f.T:T0,minor);S.hold=S.t+4}},'🎹 Key')}${spells.map(x=>html`<button key=${x[0]} className="b" disabled=${!S||(x[0]==='f'?S.uses.f<1:x[0]==='h'?S.uses.h<1||kind!=='name':S.uses.e<1||S.hearts>=S.maxH)} onClick=${()=>cast(x[0])}>${x[1]} ${x[2]} ×${S?S.uses[x[0]]:0}</button>`)}</div>
+    ${len>1&&html`<div aria-label="Phrase progress" style=${{textAlign:'center',fontSize:22,letterSpacing:6,color:'#ffd93a',minHeight:30}}>${fr?fr.seq.map((_,i)=>i<fr.pos?'●':'○').join(' '):''}</div>`}
+    ${kind==='name'?html`<div className="agrid" style=${big?{gridTemplateColumns:'repeat(auto-fill,minmax(76px,1fr))',gap:8}:null}>${lv.pool.map(d=>html`<button key=${d} className="card2" disabled=${!S||S.hidden.includes(d)} onClick=${()=>answer(d)} style=${Object.assign({},S&&S.hidden.includes(d)?{opacity:.25}:{},big?{minHeight:64,padding:'8px 4px'}:{})}><b style=${{fontSize:big?21:24}}>${LB[d]}</b><small>${E_WORD[d]}</small></button>`)}</div>`
+     :html`<div className="big" style=${{textAlign:'center',color:'#34d399'}}>🎸 ${perk.gname&&fr?'Play: '+nm(fr.mid[fr.pos])+(len>1?' ('+(fr.pos+1)+' of '+len+')':''):'Find the '+(len>1?'notes':'note')+' you hear on your guitar'}</div>`}
     <div className="mu" style=${{minHeight:22,textAlign:'center',marginTop:6}}>${S&&S.paused?'Paused':msg}</div></div>`}
   ${ph==='win'&&res&&html`<div style=${{textAlign:'center',padding:'10px 0'}}>
     <div style=${{fontSize:44,letterSpacing:6,color:'#fbbf24'}}>${eStr(res.stars)}</div>
-    <div className="big">${lv.king?'King Beaver is defeated!':'Victory!'}</div>
+    <div className="big">${lv.king?C.king+' is defeated!':'Victory!'}</div>
     <div className="mu">${res.lost} hearts lost · ${res.hits} right · ${res.miss} wrong taps.${res.stars>res.prev?' +'+(res.stars-res.prev)+' skill point'+(res.stars-res.prev>1?'s':'')+'.':''}</div>
-    ${lv.king&&html`<div className="mu" style=${{margin:'8px 0'}}>The king drops his crown and mutters: “Fine. That was a C. Impressive for a tone-deaf guy.”</div>`}
-    <div className="row" style=${{justifyContent:'center'}}>${nextOk&&Bx(false,onNext,'Next level →','go')}${Bx(false,onTree,'🌳 Skill tree')}${Bx(false,start,'↻ Again')}${Bx(false,onExit,'Map')}</div></div>`}
+    ${lv.king&&html`<div className="mu" style=${{margin:'8px 0'}}>${C.kWin}</div>`}
+    <div className="row" style=${{justifyContent:'center'}}>${nextOk&&Bx(false,onNext,nextLabel,'go')}${Bx(false,onTree,'🌳 Skill tree')}${Bx(false,start,'↻ Again')}${Bx(false,onExit,'Map')}</div></div>`}
   ${ph==='lose'&&res&&html`<div style=${{textAlign:'center',padding:'10px 0'}}>
     <div className="big" style=${{color:'#ff6b7a'}}>The wildlife won this round</div>
-    <div className="mu">You got ${res.hits} right. Spells and hearts from the Skill tree help, and a slower pace is fine.</div>
+    <div className="mu">You got ${res.hits} right. Spells and hearts from the Skill tree help.</div>
     <div className="row" style=${{justifyContent:'center'}}>${Bx(false,start,'↻ Try again','go')}${Bx(false,onTree,'🌳 Skill tree')}${Bx(false,onExit,'Map')}</div></div>`}
  </div>`}
 
@@ -2145,7 +2228,7 @@ function SkillTree({q,onBack}){
    <div style=${{fontSize:20,fontWeight:800,color:'#ffc928',margin:'6px 0'}}>${'★ '+pts+' skill point'+(pts===1?'':'s')+' to spend'}</div>
    <div className="mu">Every star you earn on the map is a skill point. Buy upgrades here. Replay levels for more stars.</div></div>
   <div style=${{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(250px,1fr))',gap:10}}>
-   ${['Ears','Spells','Camp'].map(b=>html`<div key=${b} className="card" style=${{marginTop:0}}><div className="eye">${b==='Ears'?'Ears · listening help':b==='Spells'?'Spells · cast in battle':'Camp · your base'}</div>
+   ${['Ears','Spells','Camp','Guitar'].map(b=>html`<div key=${b} className="card" style=${{marginTop:0}}><div className="eye">${b==='Ears'?'Ears · listening help':b==='Spells'?'Spells · cast in battle':b==='Guitar'?'Guitar · for guitar levels':'Camp · your base'}</div>
     ${ADS.filter(x=>x.b===b).map((s,i)=>{const own=!!q.st.k[s.id],lock=s.r&&!q.st.k[s.r],can=!own&&!lock&&pts>=s.c;
      return html`<div key=${s.id}>${i>0&&html`<div aria-hidden="true" style=${{textAlign:'center',color:'#34507c',lineHeight:'10px'}}>│</div>`}
       <div style=${{display:'flex',gap:10,alignItems:'center',padding:'10px',borderRadius:14,border:'1px solid '+(own?'#34d399':lock?'#26334d':'#3b5584'),background:own?'#10281f':'#101a2c',opacity:lock?.55:1}}>
@@ -2156,8 +2239,36 @@ function SkillTree({q,onBack}){
    </div>`)}
   </div></div>`}
 
-function QuestMap({q,mic,onPlay,onTree,onStory}){
- const ch=ADC[0],levels=ch.levels,W=360,SP=92,H=SP*levels.length+190,st=q.st;
+const qDeco1=(o)=>o.t===0?html`<g key=${o.j} transform=${'translate('+o.x+' '+o.y+')'}><ellipse rx="34" ry="18" fill="#3f93cf"/><ellipse rx="26" ry="12" fill="#68bdf0"/><path d="M-14 -2 h10 M6 4 h12" stroke="#bfe7fb" strokeWidth="2" strokeLinecap="round"/><ellipse cx="14" cy="-4" rx="7" ry="4" fill="#4cae4a"/></g>`
+    :o.t===1?html`<g key=${o.j} transform=${'translate('+o.x+' '+o.y+')'}><ellipse cy="26" rx="19" ry="5" fill="#2f7d33" opacity=".35"/><rect x="-4" y="6" width="8" height="20" rx="2" fill="#7a5230"/><circle cy="-2" r="19" fill="#2f9a3c"/><circle cx="-8" cy="4" r="12" fill="#3fb24a"/><circle cx="8" cy="-8" r="10" fill="#49c455"/></g>`
+    :o.t===2?html`<g key=${o.j} transform=${'translate('+o.x+' '+o.y+')'}>${[-10,0,10].map(dx=>html`<g key=${dx}><rect x=${dx-1.2} y="-8" width="2.4" height="26" fill="#5c7a2c"/><rect x=${dx-3} y="-22" width="6" height="14" rx="3" fill="#7a4b2a"/></g>`)}</g>`
+    :html`<g key=${o.j} transform=${'translate('+o.x+' '+o.y+')'}><rect x="-22" y="-7" width="44" height="14" rx="7" fill="#8a5a34" stroke="#5e3b20" strokeWidth="2"/><ellipse cx="-22" cy="0" rx="4" ry="7" fill="#c99a68" stroke="#5e3b20" strokeWidth="2"/></g>`;
+const QMT={
+ 1:{g:['#5aa7d8','#7cc9ee','#7ec75e','#58b04c'],pe:'#a9843f',pm:'#e4c27a',pd:'#f6e3ad'},
+ 2:{g:['#5fb0ea','#a9dcf6','#c8d96a','#9db648'],pe:'#a9843f',pm:'#ecd38f',pd:'#fff3c8'},
+ 3:{g:['#8fa6b8','#b9c9d6','#3f8a58','#2c6b45'],pe:'#5a4128',pm:'#a88b5e',pd:'#d9c39a'},
+ 4:{g:['#bfe0f3','#e6f3fb','#f2f8fc','#d6e6f1'],pe:'#8aa6bd',pm:'#e4eef6',pd:'#ffffff'}};
+const qTop=(th)=>th===2?html`<g><rect y="30" width="360" height="42" fill="#3d8fd6"/><path d="M0 44 q15 -8 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 M0 60 q15 -8 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0" fill="none" stroke="#a9d6f7" strokeWidth="2.5"/><rect y="70" width="360" height="6" fill="#c9a83a"/></g>`
+ :th===3?html`<g>${[[10,90,70],[90,100,55],[170,92,66],[250,100,56],[320,92,60]].map((p,i)=>html`<g key=${i}><polygon points=${p[0]+',70 '+(p[0]+p[2]/2)+','+(70-p[2]*.7)+' '+(p[0]+p[2])+',70'} fill=${i%2?'#7a8a9a':'#8a99a8'}/><polygon points=${(p[0]+p[2]/2)+','+(70-p[2]*.7)+' '+(p[0]+p[2]/2-9)+','+(70-p[2]*.7+14)+' '+(p[0]+p[2]/2)+','+(70-p[2]*.7+10)+' '+(p[0]+p[2]/2+9)+','+(70-p[2]*.7+14)} fill="#fff"/></g>`)}</g>`
+ :th===4?html`<g>${[0,1,2,3,4,5,6,7].map(i=>html`<rect key=${i} x=${i*48-6+(i%2)*6} y=${30+(i%2)*10} width="52" height="38" rx="10" fill=${i%2?'#cfe6f5':'#e2f1fb'} stroke="#8fc3e0" strokeWidth="2"/>`)}</g>`
+ :html`<g>${[0,1,2,3,4,5,6,7,8].map(i=>html`<rect key=${i} x=${10+(i%2)*6+i*38} y=${36+(i%2)*8} width="44" height="14" rx="7" fill=${i%2?'#9a6638':'#8a5a34'} stroke="#5e3b20" strokeWidth="2"/>`)}${[0,1,2,3,4,5,6,7,8].map(i=>html`<rect key=${'b'+i} x=${22+(i%2)*10+i*37} y="52" width="44" height="14" rx="7" fill=${i%2?'#8a5a34':'#9a6638'} stroke="#5e3b20" strokeWidth="2"/>`)}</g>`;
+const qDeco=(th,o)=>{const p=html`<g key=${o.j}></g>`;
+ if(th===1)return qDeco1(o);
+ const tr='translate('+o.x+' '+o.y+')';
+ if(th===2)return o.t===0?html`<g key=${o.j} transform=${tr}><ellipse rx="34" ry="18" fill="#3d8fd6"/><ellipse rx="26" ry="12" fill="#6cb8f0"/><ellipse cx="12" cy="-3" rx="7" ry="4" fill="#4cae4a"/></g>`
+  :o.t===1?html`<g key=${o.j} transform=${tr}><rect x="-3" y="4" width="6" height="22" rx="2" fill="#e9e4d2" stroke="#9c9680"/><circle cy="-4" r="18" fill="#b8c93c"/><circle cx="-8" cy="3" r="11" fill="#c9d84a"/><circle cx="9" cy="-9" r="10" fill="#d6e25a"/></g>`
+  :o.t===2?html`<g key=${o.j} transform=${tr}>${[-10,0,10].map(dx=>html`<g key=${dx}><rect x=${dx-1} y="-6" width="2" height="24" fill="#a08a2c"/><ellipse cx=${dx} cy="-10" rx="3.5" ry="9" fill="#e8c840"/></g>`)}</g>`
+  :html`<g key=${o.j} transform=${tr}><ellipse rx="22" ry="16" fill="#e8c840" stroke="#8a6d10" strokeWidth="2"/><path d="M-14 -4 h28 M-16 4 h32" stroke="#8a6d10" strokeWidth="1.5"/></g>`;
+ if(th===3)return o.t===0?html`<g key=${o.j} transform=${tr}><ellipse rx="30" ry="15" fill="#2d6a8a"/><ellipse rx="22" ry="10" fill="#4d9bbf"/></g>`
+  :o.t===1?html`<g key=${o.j} transform=${tr}><rect x="-3" y="12" width="6" height="14" fill="#4a3320"/><polygon points="-20,16 0,-26 20,16" fill="#1f5a36"/><polygon points="-15,2 0,-30 15,2" fill="#2a7a48"/></g>`
+  :o.t===2?html`<g key=${o.j} transform=${tr}><polygon points="-22,14 -8,-10 6,14" fill="#7a8494" stroke="#4d5461" strokeWidth="2"/><polygon points="-2,14 10,-4 24,14" fill="#8a94a4" stroke="#4d5461" strokeWidth="2"/></g>`
+  :html`<g key=${o.j} transform=${tr}><rect x="-22" y="-7" width="44" height="14" rx="7" fill="#6b4a2a" stroke="#3f2a16" strokeWidth="2"/><ellipse cx="-22" cy="0" rx="4" ry="7" fill="#b88a58" stroke="#3f2a16" strokeWidth="2"/></g>`;
+ return o.t===0?html`<g key=${o.j} transform=${tr}><ellipse rx="34" ry="16" fill="#9fd0ea"/><ellipse rx="26" ry="10" fill="#d4ecf9"/></g>`
+  :o.t===1?html`<g key=${o.j} transform=${tr}><rect x="-3" y="12" width="6" height="14" fill="#4a3320"/><polygon points="-20,16 0,-26 20,16" fill="#2a6a52"/><polygon points="-20,16 0,-26 20,16" fill="none" stroke="#fff" strokeWidth="5" strokeDasharray="22 100"/><polygon points="-9,-8 0,-26 9,-8 4,-10 0,-6 -4,-10" fill="#fff"/></g>`
+  :o.t===2?html`<g key=${o.j} transform=${tr}><polygon points="-18,14 -9,-20 0,14" fill="#cfeaf8" stroke="#8fc3e0" strokeWidth="2"/><polygon points="-2,14 8,-12 18,14" fill="#e2f3fc" stroke="#8fc3e0" strokeWidth="2"/></g>`
+  :html`<g key=${o.j} transform=${tr}><ellipse rx="26" ry="10" fill="#ffffff" stroke="#b9d2e4" strokeWidth="2"/></g>`};
+function QuestMap({q,mic,ci,onCh,onPlay,onTree,onStory}){
+ const ch=ADC[ci],TM=QMT[ch.theme],levels=ch.levels,W=360,SP=92,H=SP*levels.length+190,st=q.st;
  const pt=(i)=>({x:180+98*Math.sin(i*1.15+.3),y:H-95-i*SP});
  const P=[{x:pt(0).x,y:pt(0).y+90},...levels.map((_,i)=>pt(i)),{x:pt(levels.length-1).x,y:pt(levels.length-1).y-80}];
  let pd='M '+P[0].x.toFixed(1)+' '+P[0].y.toFixed(1);
@@ -2176,22 +2287,20 @@ function QuestMap({q,mic,onPlay,onTree,onStory}){
    <div><div className="eye">Ear training adventure</div><b style=${{fontSize:19}}>Defend the campsite</b></div>
    <div style=${{display:'flex',gap:6,flexWrap:'wrap'}}>${Bx(false,onTree,'🌳 Skills · ★'+pts,pts>0?'go':null)}${Bx(false,onStory,'📖 Story')}</div></div>
    <div className="mu" style=${{marginTop:6}}>★ ${qStarsTotal(st)} / ${levels.length*3} stars earned</div></div>
-  <div className="seg" style=${{margin:'8px 0'}}>${ADC.map(c=>html`<button key=${c.id} className=${'b'+(c.id===1?' on':'')} disabled=${!!c.lock} aria-label=${'Chapter '+c.id+': '+c.t+(c.lock?' (coming next)':'')} style=${{opacity:c.lock?.5:1}}>${c.lock?'🔒 ':''}${c.id}. ${c.t}</button>`)}</div>
-  <div style=${{borderRadius:22,overflow:'hidden',border:'2px solid #2a3a57',margin:'8px auto',maxWidth:520,background:'#5fae62'}}>
-  <svg viewBox=${'0 0 '+W+' '+H} width="100%" style=${{display:'block'}} role="group" aria-label="Beaver Dam level map">
-   <defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5aa7d8"/><stop offset=".12" stopColor="#7cc9ee"/><stop offset=".16" stopColor="#7ec75e"/><stop offset="1" stopColor="#58b04c"/></linearGradient>
+  <div className="seg" style=${{margin:'8px 0'}}>${ADC.map((c,k)=>{const ok=qChOk(st,k);return html`<button key=${c.id} className=${'b'+(k===ci?' on':'')} disabled=${!ok} onClick=${()=>onCh(k)} aria-label=${'Chapter '+c.id+': '+c.t+(ok?'':' (locked: beat the previous king)')} style=${{opacity:ok?1:.5}}>${ok?'':'🔒 '}${c.id}. ${c.t}</button>`})}</div>
+  <div className="mu" style=${{margin:'0 2px 8px'}}>${ch.intro}</div>
+  <div style=${{borderRadius:22,overflow:'hidden',border:'2px solid #2a3a57',margin:'8px auto',maxWidth:520,background:TM.g[3]}}>
+  <svg viewBox=${'0 0 '+W+' '+H} width="100%" style=${{display:'block'}} role="group" aria-label=${ch.t+' level map'}>
+   <defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor=${TM.g[0]}/><stop offset=".12" stopColor=${TM.g[1]}/><stop offset=".16" stopColor=${TM.g[2]}/><stop offset="1" stopColor=${TM.g[3]}/></linearGradient>
     <radialGradient id="mb" cx=".4" cy=".3" r=".9"><stop offset="0" stopColor="#8fd8ff"/><stop offset="1" stopColor="#2b82cf"/></radialGradient>
     <radialGradient id="mgd" cx=".4" cy=".3" r=".9"><stop offset="0" stopColor="#ffe27a"/><stop offset="1" stopColor="#e79a00"/></radialGradient>
     <radialGradient id="mgr" cx=".4" cy=".3" r=".9"><stop offset="0" stopColor="#b6c0cf"/><stop offset="1" stopColor="#6d7a90"/></radialGradient></defs>
    <rect width=${W} height=${H} fill="url(#mg)"/>
-   <g>${[0,1,2,3,4,5,6,7,8].map(i=>html`<rect key=${i} x=${10+(i%2)*6+i*38} y=${36+(i%2)*8} width="44" height="14" rx="7" fill=${i%2?'#9a6638':'#8a5a34'} stroke="#5e3b20" strokeWidth="2"/>`)}${[0,1,2,3,4,5,6,7,8].map(i=>html`<rect key=${'b'+i} x=${22+(i%2)*10+i*37} y="52" width="44" height="14" rx="7" fill=${i%2?'#8a5a34':'#9a6638'} stroke="#5e3b20" strokeWidth="2"/>`)}</g>
-   ${deco.map(o=>o.t===0?html`<g key=${o.j} transform=${'translate('+o.x+' '+o.y+')'}><ellipse rx="34" ry="18" fill="#3f93cf"/><ellipse rx="26" ry="12" fill="#68bdf0"/><path d="M-14 -2 h10 M6 4 h12" stroke="#bfe7fb" strokeWidth="2" strokeLinecap="round"/><ellipse cx="14" cy="-4" rx="7" ry="4" fill="#4cae4a"/></g>`
-    :o.t===1?html`<g key=${o.j} transform=${'translate('+o.x+' '+o.y+')'}><ellipse cy="26" rx="19" ry="5" fill="#2f7d33" opacity=".35"/><rect x="-4" y="6" width="8" height="20" rx="2" fill="#7a5230"/><circle cy="-2" r="19" fill="#2f9a3c"/><circle cx="-8" cy="4" r="12" fill="#3fb24a"/><circle cx="8" cy="-8" r="10" fill="#49c455"/></g>`
-    :o.t===2?html`<g key=${o.j} transform=${'translate('+o.x+' '+o.y+')'}>${[-10,0,10].map(dx=>html`<g key=${dx}><rect x=${dx-1.2} y="-8" width="2.4" height="26" fill="#5c7a2c"/><rect x=${dx-3} y="-22" width="6" height="14" rx="3" fill="#7a4b2a"/></g>`)}</g>`
-    :html`<g key=${o.j} transform=${'translate('+o.x+' '+o.y+')'}><rect x="-22" y="-7" width="44" height="14" rx="7" fill="#8a5a34" stroke="#5e3b20" strokeWidth="2"/><ellipse cx="-22" cy="0" rx="4" ry="7" fill="#c99a68" stroke="#5e3b20" strokeWidth="2"/></g>`)}
-   <path d=${pd} fill="none" stroke="#a9843f" strokeWidth="38" strokeLinecap="round" strokeLinejoin="round"/>
-   <path d=${pd} fill="none" stroke="#e4c27a" strokeWidth="31" strokeLinecap="round" strokeLinejoin="round"/>
-   <path d=${pd} fill="none" stroke="#f6e3ad" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" opacity=".85"/>
+   ${qTop(ch.theme)}
+   ${deco.map(o=>qDeco(ch.theme,o))}
+   <path d=${pd} fill="none" stroke=${TM.pe} strokeWidth="38" strokeLinecap="round" strokeLinejoin="round"/>
+   <path d=${pd} fill="none" stroke=${TM.pm} strokeWidth="31" strokeLinecap="round" strokeLinejoin="round"/>
+   <path d=${pd} fill="none" stroke=${TM.pd} strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" opacity=".85"/>
    ${levels.map((l,i)=>{const {x,y}=pt(i),s=st.s[l.id]||0,u=qUnlocked(levels,st,i),r=(l.boss?30:25),isCur=i===curI&&u,isSel=i===selI;
     return html`<g key=${l.id} id=${'ql-'+i} role="button" tabIndex="0" aria-label=${'Level '+l.n+', '+l.t+(u?', '+s+' of 3 stars':', locked')} style=${{cursor:'pointer'}} onClick=${()=>setSelI(i)} onKeyDown=${e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelI(i)}}}>
      ${isCur&&html`<circle className="pulse" cx=${x} cy=${y} r=${r+10} fill="none" stroke="#fff" strokeWidth="4"/>`}
@@ -2211,20 +2320,21 @@ function QuestMap({q,mic,onPlay,onTree,onStory}){
      <div style=${{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}><span style=${{fontSize:18,color:'#ffc928',letterSpacing:1}}>${eStr(sS)}</span><span className="mu" style=${{fontSize:12}}>${lock?'Locked. Win the level before it first.':needMic?'Turn on guitar input first':L.d}</span></div></div>
     ${Bx(false,()=>onPlay(L,selI),sS>0?'▶ Again':'▶ Play','go',lock||needMic)}</div></div>
  </div>`}
-const QSvgSprite=({k,px})=>{const z=QSZ(k);return html`<svg x="0" y="0" width=${z.w*px} height=${z.h*px} viewBox=${'0 0 '+z.w*px+' '+z.h*px} shapeRendering="crispEdges" dangerouslySetInnerHTML=${{__html:qsvg(k,px)}}></svg>`};
+const QSvgSprite=({k,px})=>{const z=QSZ(k);return html`<svg x="0" y="0" width=${z.w*px} height=${z.h*px} viewBox=${'0 0 '+z.w*px+' '+z.h*px} shapeRendering="crispEdges" style=${qOl(k)} dangerouslySetInnerHTML=${{__html:qsvg(k,px)}}></svg>`};
 
 function QuestHub({sel,mic}){
  const q=useQuest(),[view,setView]=useState('map'),[lv,setLv]=useState(null),[fk,setFk]=useState(0);
- const levels=ADL;
+ const [ci,setCi]=useState(()=>{let c=0;ADC.forEach((x,k)=>{if(qChOk(q.st,k))c=k});return c});
+ const levels=ADC[ci].levels;
  const onResult=(l,stars)=>q.save(o=>({...o,s:{...o.s,[l.id]:Math.max(o.s[l.id]||0,stars)}}));
  const story=!q.st.seen||view==='story';
  const closeStory=()=>{q.save(o=>({...o,seen:true}));setView('map')};
  let body;
  if(view==='tree')body=html`<${SkillTree} q=${q} onBack=${()=>setView('map')}/>`;
- else if(view==='fight'&&lv){const i=levels.indexOf(lv),nx=levels[i+1];
+ else if(view==='fight'&&lv){const i=levels.indexOf(lv),nx=levels[i+1],more=!nx&&ci<ADC.length-1;
   body=html`<${RushFight} key=${fk} lv=${lv} q=${q} sel=${sel} mic=${mic} onResult=${onResult} onExit=${()=>setView('map')} onTree=${()=>setView('tree')}
-   nextOk=${!!nx} onNext=${()=>{const j=i+1;if(!levels[j])return;setLv(levels[j]);setFk(k=>k+1)}}/>`}
- else body=html`<${QuestMap} q=${q} mic=${mic} onPlay=${(l)=>{setLv(l);setFk(k=>k+1);setView('fight')}} onTree=${()=>setView('tree')} onStory=${()=>setView('story')}/>`;
+   nextOk=${!!nx||more} nextLabel=${nx?'Next level →':'Next chapter →'} onNext=${()=>{if(nx){setLv(nx);setFk(k=>k+1)}else if(more){setCi(ci+1);setView('map')}}}/>`}
+ else body=html`<${QuestMap} key=${ci} q=${q} mic=${mic} ci=${ci} onCh=${setCi} onPlay=${(l)=>{setLv(l);setFk(k=>k+1);setView('fight')}} onTree=${()=>setView('tree')} onStory=${()=>setView('story')}/>`;
  return html`<div>${body}${story&&html`<${QStory} onClose=${closeStory}/>`}</div>`}
 function EarHub({sel}){
  const mic=useMic();
@@ -2301,7 +2411,7 @@ function HomeScreen({go,sel,setSel,snd,toggleSnd,startPlan}){
   <div className="routine"><div style=${{flex:1,minWidth:0}}><div className="eye">Your daily routine</div><h2>Make progress in 12 minutes.</h2><div className="mu" style=${{marginBottom:14}}>A focused warm-up, one skill and a little ear training, with a timer.</div><button className="cta" onClick=${startPlan}>Start today's plan <${Ico} n="go"/></button></div>
    <div className="ring" style=${{background:'conic-gradient(#e2484f '+rs.pct*3.6+'deg,#26334a 0)'}}><div><span><b>${rs.pct}%</b><span>of roadmap</span></span></div></div></div>
   <div className="sec"><div><div className="eye">Keep exploring</div><h2>Popular practice</h2></div><button className="link" onClick=${()=>go(['games'])}>See all →</button></div>
-  <div className="strip">${[['ear','Ear training','Defend camp from beavers',['games','ear']],['wave','Riff trainer','Licks and fills',['games','riff']],['plug','Play with guitar','Plug in and play',['games','mic']],['grid','Fretboard quiz','Name notes fast',['games','quiz']]].map(([ic,t,s,to])=>html`<button key=${t} className="tile" onClick=${()=>go(to)}><div className="pic"><${Ico} n=${ic}/></div><b>${t}</b><small>${s}</small></button>`)}</div>
+  <div className="strip">${[['ear','Ear training','Defend camp from wildlife',['games','ear']],['wave','Riff trainer','Licks and fills',['games','riff']],['plug','Play with guitar','Plug in and play',['games','mic']],['grid','Fretboard quiz','Name notes fast',['games','quiz']]].map(([ic,t,s,to])=>html`<button key=${t} className="tile" onClick=${()=>go(to)}><div className="pic"><${Ico} n=${ic}/></div><b>${t}</b><small>${s}</small></button>`)}</div>
   <${BackupCard}/>
  </div>`}
 function BackupCard(){
