@@ -1022,9 +1022,10 @@ function GSpeed({mic}){
  const stop=()=>{setRun(false);setQ(null);setFb(null);setDone(true)};
  useEffect(()=>{if(!run||!mic.heard||!q)return;const h=mic.heard;
   if(h.pc===q.pc){
-   if(q.s!=null&&(h.m<MIDI[q.s]||h.m>MIDI[q.s]+12)){setFb({wrong:true,msg:'Right note, but not on the '+STRN[q.s]+'. Find it there.'});return}
+   let hm=h.m;if(q.s!=null&&q.s<=1&&hm>MIDI[q.s]+12&&hm-12>=MIDI[q.s])hm-=12;/* thick strings: the mic often hears the octave above */
+   if(q.s!=null&&(hm<MIDI[q.s]||hm>MIDI[q.s]+12)){setFb({wrong:true,msg:'Right note, but not on the '+STRN[q.s]+'. Find it there.'});return}
    const ms=Date.now()-q.t;setRes(r=>[...r,{ms,pc:q.pc}]);setStreak(k=>k+1);
-   setFb({ok:true,msg:q.s!=null?'Fret '+(h.m-MIDI[q.s])+' · '+(ms/1000).toFixed(1)+' s':(ms/1000).toFixed(1)+' s'});setQ(pick(q.pc))}
+   setFb({ok:true,msg:q.s!=null?'Fret '+(hm-MIDI[q.s])+' · '+(ms/1000).toFixed(1)+' s':(ms/1000).toFixed(1)+' s'});setQ(pick(q.pc))}
   else{setMiss(m=>m+1);setStreak(0);setFb({bad:true,msg:'You played '+pn(h.pc)+'. Keep looking.'})}},[mic.heard]);
  if(!mic.on)return html`<div className="card"><h2>Note finding speed</h2><div className="mu">Turn on guitar input first.</div></div>`;
  const avg=res.length?res.reduce((a,b)=>a+b.ms,0)/res.length/1000:0,best=res.length?Math.min(...res.map(r=>r.ms))/1000:0,slow=res.length?res.reduce((a,b)=>b.ms>a.ms?b:a):null;
