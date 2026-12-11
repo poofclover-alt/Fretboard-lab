@@ -2107,7 +2107,7 @@ const qPts=(st)=>qStarsTotal(st)-qSpent(st);
 const qUnlocked=(levels,st,i)=>{let j=i-1;while(j>=0&&levels[j].opt)j--;return j<0||(st.s[levels[j].id]||0)>=1};
 const qChOk=(st,ci)=>ci===0||(st.s[ADC[ci-1].levels[9].id]||0)>=1;
 function useQuest(){
- const [st,setSt]=useState(()=>{try{const o=JSON.parse(localStorage.getItem('fl-quest')||'{}');return{s:o.s||{},k:o.k||{},seen:!!o.seen,pace:o.pace||'relax'}}catch(e){return{s:{},k:{},seen:false,pace:'relax'}}});
+ const [st,setSt]=useState(()=>{try{const o=JSON.parse(localStorage.getItem('fl-quest')||'{}');return{s:o.s||{},k:o.k||{},seen:!!o.seen,pace:o.pace||'relax',best:o.best||{},miss:o.miss||{}}}catch(e){return{s:{},k:{},seen:false,pace:'relax',best:{},miss:{}}}});
  const save=(fn)=>setSt(o=>{const n=fn(o);try{localStorage.setItem('fl-quest',JSON.stringify(n))}catch(e){}return n});
  return{st,save}}
 /* audio helpers */
@@ -2159,32 +2159,36 @@ function QScene({S,frozen,th}){
   ${frozen&&html`<rect width="360" height="190" fill="#bfeaff" opacity=".18"/>`}
  </svg>`}
 
-function RushFight({lv,q,sel,mic,onResult,onExit,onNext,onTree,nextOk,nextLabel}){
+function RushFight({lv,q,sel,mic,onResult,onScore,onExit,onNext,onTree,nextOk,nextLabel}){
  const C=ADC[lv.ch-1],kind=lv.k||'name',perk=qPerk(q.st.k),prev=q.st.s[lv.id]||0,len=lv.len||1,minor=!!C.minor,rk=!!C.rkey,ints=!!C.ints,mm=!!C.modes;
  const T0=48+MAJ[sel.i],IV=minor?E_IV.min:E_IV.maj,LB=E_LAB[minor?'min':'maj'],nm=(pc)=>(sel.i>=7?FL:SH)[mod(pc)];
  const [ph,setPh]=useState('ready'),[,setTk]=useState(0),[res,setRes]=useState(null),[msg,setMsg]=useState('');
  const sim=useRef(null),raf=useRef(0);
- const mul=.85;
- useEffect(()=>()=>{cancelAnimationFrame(raf.current);hush('ear');if(sim.current)sim.current.over=true;try{delete window.__RF}catch(e){}},[]);
+ const mul=.85,endless=!!lv.endless,wk=useRef(Object.assign({},q.st.miss||{})),mk=(d)=>C.id+':'+d;
+ const persist=()=>{try{const o=JSON.parse(localStorage.getItem('fl-quest')||'{}');o.miss=wk.current;localStorage.setItem('fl-quest',JSON.stringify(o))}catch(e){}};
+ const pk=()=>{const w=lv.pool.map(d=>1+Math.min(3,wk.current[mk(d)]||0));let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(r>w[i]&&i<w.length-1){r-=w[i];i++}return lv.pool[i]};
+ const ramp=(S)=>endless?Math.min(2,1+S.hits*.025):1;
+ const nameOf=(d)=>ints?INT_LIST[d].n:mm?MODE_SH[d]:LB[d]+' ('+E_WORD[d]+')';
+ useEffect(()=>()=>{persist();cancelAnimationFrame(raf.current);hush('ear');if(sim.current)sim.current.over=true;try{delete window.__RF}catch(e){}},[]);
  const front=(S)=>S.en.length?S.en.reduce((a,b)=>b.x<a.x?b:a):null;
  const lab=(d)=>ints?INT_LIST[d].n:E_WORD[d];
- const reseq=(S,f)=>{if(mm){let d,tr=0;do{d=lv.pool[rnd(lv.pool.length)];tr++}while(lv.pool.length>1&&d===S.lastD&&tr<9);S.lastD=d;const T=48+rnd(12),sc=MODE_LIST[d].iv.map(x=>T+x).concat([T+12]);f.d=d;f.T=T;f.seq=kind==='play'?[0,1,2,3]:[d];f.pos=0;f.o=0;f.snd=sc;f.mid=kind==='play'?sc.slice(0,4):sc;return}
-  if(ints){let d,tr=0;do{d=lv.pool[rnd(lv.pool.length)];tr++}while(lv.pool.length>1&&d===S.lastD&&tr<9);S.lastD=d;const it=INT_LIST[d],dn=lv.dir==='down'||(lv.dir==='mix'&&rnd(2)===1),root=dn?55+rnd(12):45+rnd(12);f.d=d;f.seq=kind==='play'?[0,1]:[d];f.pos=0;f.o=0;f.mid=[root,dn?root-it.s:root+it.s];return}
-  const seq=[];for(let i=0;i<len;i++){let d;do{d=lv.pool[rnd(lv.pool.length)]}while(lv.pool.length>1&&i>0&&d===seq[i-1]);seq.push(d)}
+ const reseq=(S,f)=>{if(mm){let d,tr=0;do{d=pk();tr++}while(lv.pool.length>1&&d===S.lastD&&tr<9);S.lastD=d;const T=48+rnd(12),sc=MODE_LIST[d].iv.map(x=>T+x).concat([T+12]);f.d=d;f.T=T;f.seq=kind==='play'?[0,1,2,3]:[d];f.pos=0;f.o=0;f.snd=sc;f.mid=kind==='play'?sc.slice(0,4):sc;return}
+  if(ints){let d,tr=0;do{d=pk();tr++}while(lv.pool.length>1&&d===S.lastD&&tr<9);S.lastD=d;const it=INT_LIST[d],dn=lv.dir==='down'||(lv.dir==='mix'&&rnd(2)===1),root=dn?55+rnd(12):45+rnd(12);f.d=d;f.seq=kind==='play'?[0,1]:[d];f.pos=0;f.o=0;f.mid=[root,dn?root-it.s:root+it.s];return}
+  const seq=[];for(let i=0;i<len;i++){let d;do{d=pk()}while(lv.pool.length>1&&i>0&&d===seq[i-1]);seq.push(d)}
   f.seq=seq;f.pos=0;f.o=12*rnd(2);f.mid=seq.map(d=>f.T+f.o+IV[d])};
  const fx=(S,k,x,tx)=>S.fx.push({id:++S.id,k,x,tx,t:S.t});
  const playFront=(S)=>{const f=front(S);if(f)qSeq(f.snd||f.mid,f.T,mm||(perk.hum&&!ints),mm?.36:undefined)};
  const finish=(S,win)=>{if(S.over)return;S.over=true;S.fx=[];cancelAnimationFrame(raf.current);
   const stars=win?(S.lost<=1?3:S.lost<=3?2:1):0;
-  setRes({win,stars,lost:S.lost,hits:S.hits,miss:S.miss,prev});setPh(win?'win':'lose');onResult(lv,stars);setTk(k=>k+1)};
+  setRes({win,stars,lost:S.lost,hits:S.hits,miss:S.miss,prev});setPh(win?'win':'lose');if(endless)onScore(lv,S.hits);else onResult(lv,stars);persist();q.save(o=>({...o,miss:wk.current}));setTk(k=>k+1)};
  const hit=(S,f)=>{f.hp--;S.hits++;
   if(f.hp<=0){S.en=S.en.filter(e=>e!==f);fx(S,'puff',f.x,f.boss?'KO!':'+1');setMsg('')}
   else{reseq(S,f);f.x=Math.min(1.04,f.x+.1);S.target=null;fx(S,'puff',f.x,'HIT');setMsg('Hit! Again.')}};
- const got=(S,f,gt)=>{f.pos++;
+ const got=(S,f,gt)=>{if(kind==='name'){const k=mk(f.seq[f.pos]);if(wk.current[k]>0)wk.current[k]--}f.pos++;
   if(gt&&perk.gpush)S.en.forEach(e=>{e.x=Math.min(1.04,e.x+.06)});
   if(f.pos>=f.seq.length){if(gt&&perk.amp&&f.hp>1)f.hp--;hit(S,f)}
   else{S.hidden=[];fx(S,'puff',f.x,f.pos+'/'+f.seq.length);setMsg('Good. Next note.')}};
- const miss=(S,f,deg)=>{S.miss++;f.x-=.07;f.pos=0;S.hidden=[];fx(S,'miss',f.x,'✗');S.playPending=true;S.noteAt=S.t+.3;setMsg(deg==null?'':(ints?'Not a '+INT_LIST[deg].n:mm?'Not '+MODE_SH[deg]:'Not the '+E_WORD[deg])+'. Listen again.')};
+ const miss=(S,f,deg)=>{if(kind==='name'){const k=mk(f.seq[f.pos]);wk.current[k]=Math.min(8,(wk.current[k]||0)+1)}S.miss++;f.x-=.07;f.pos=0;S.hidden=[];fx(S,'miss',f.x,'✗');S.playPending=true;S.noteAt=S.t+.3;setMsg(deg==null?'':(ints?'Not a '+INT_LIST[deg].n:mm?'Not '+MODE_SH[deg]:'Not the '+E_WORD[deg])+'. Listen again.')};
  const leak=(S,f)=>{
   if(S.shield){S.shield=false;fx(S,'hurt',f.x,'Safe!');setMsg('Second Chance saved you.')}
   else{const d=f.boss?3:1;S.hearts-=d;S.lost+=d;fx(S,'hurt',f.x,'-'+d+' ♥');VTAG='ear';try{pluck(38,0,.5,.3)}finally{VTAG=null}}
@@ -2192,8 +2196,8 @@ function RushFight({lv,q,sel,mic,onResult,onExit,onNext,onTree,nextOk,nextLabel}
   if(S.hearts<=0){S.hearts=0;finish(S,false)}};
  const update=(S,dt)=>{S.t+=dt;const frozen=S.t<S.freezeUntil||S.t<S.hold;
   if(S.spawned<lv.cnt&&S.t>=S.next&&S.en.length<3){const last=S.spawned===lv.cnt-1&&lv.boss,type=last?lv.boss.type:lv.en[rnd(lv.en.length)];
-   const e={id:++S.id,type,x:1.04,hp:last?lv.boss.hp:1,hpMax:last?lv.boss.hp:1,T:rk?48+rnd(12):T0,v:QSPD[type]*lv.sp*S.mul*perk.slow,boss:!!last};reseq(S,e);
-   S.en.push(e);S.spawned++;S.next=S.t+(mm?8:5.2+2.2*(len-1))/Math.max(.7,S.mul)}
+   const e={id:++S.id,type,x:1.04,hp:last?lv.boss.hp:1,hpMax:last?lv.boss.hp:1,T:rk?48+rnd(12):T0,v:QSPD[type]*lv.sp*S.mul*perk.slow*ramp(S),boss:!!last};reseq(S,e);
+   S.en.push(e);S.spawned++;S.next=S.t+(mm?8:5.2+2.2*(len-1))/(Math.max(.7,S.mul)*(endless?Math.min(1.8,1+S.hits*.02):1))}
   if(!frozen)S.en.forEach(e=>{e.x-=e.v*dt});
   let f=front(S);if(f&&f.x<=.07&&!S.over){leak(S,f);f=front(S)}
   if(S.over)return;
@@ -2223,11 +2227,12 @@ function RushFight({lv,q,sel,mic,onResult,onExit,onNext,onTree,nextOk,nextLabel}
    <div style=${{display:'flex',gap:6}}>${ph==='run'&&Bx(false,()=>{const S=sim.current;if(S){S.paused=!S.paused;S.last=null;setTk(k=>k+1)}},S&&S.paused?'▶':'⏸')}${Bx(false,()=>{if(sim.current)sim.current.over=true;onExit()},'Retreat')}</div></div>
   ${S&&ph!=='ready'?html`<div style=${{display:'flex',alignItems:'center',gap:8,margin:'0 0 8px',flexWrap:'wrap'}}>
     <div aria-label=${'Hearts '+S.hearts+' of '+S.maxH} style=${{display:'flex',gap:2,flexWrap:'wrap',fontSize:18}}>${Array.from({length:S.maxH},(_,i)=>html`<span key=${i} style=${{color:i<S.hearts?'#ff4d5e':'#33415c'}}>♥</span>`)}</div>
-    <div className="mu" style=${{marginLeft:'auto'}}>${S.spawned-S.en.length}/${lv.cnt} beaten</div></div>`:null}
+    <div className="mu" style=${{marginLeft:'auto'}}>${endless?'Score '+S.hits:(S.spawned-S.en.length)+'/'+lv.cnt+' beaten'}</div></div>`:null}
   ${S?html`<${QScene} S=${S} frozen=${frozen} th=${C.theme}/>`:html`<${QScene} S=${{en:[],fx:[],t:0}} frozen=${false} th=${C.theme}/>`}
   ${ph==='ready'&&html`<div style=${{marginTop:10}}>
     <div className="mu">${lv.d}</div>
     ${(ints||mm)&&html`<div className="mu" style=${{marginTop:6}}>In this level: ${lv.pool.map(d=>ints?INT_LIST[d].n:MODE_SH[d]).join(', ')}.</div>`}
+    ${(()=>{const w=lv.pool.filter(d=>(wk.current[mk(d)]||0)>=2);return w.length&&kind==='name'?html`<div className="mu" style=${{marginTop:6,color:'#fbbf24'}}>Your weak spots come up more often: ${w.map(nameOf).join(', ')}.</div>`:null})()}
     <div className="mu" style=${{marginTop:6}}>${mm?'Each enemy plays a whole scale with a low home note humming. Name the mode.':ints?'Each enemy plays two notes. Name the interval, the gap between them.':rk?'Each enemy sings in a new key. You hear the key first, then its notes.':'Key of '+nm(MAJ[sel.i])+(minor?' minor':' major')+'. First you hear the key, then each enemy plays '+(len>1?'a '+len+'-note phrase':'a note')+'.'} ${mm?(kind==='name'?'Tap the mode before it reaches camp.':'Play the first 4 notes of the scale on your guitar, in order.'):ints?(kind==='name'?'Tap the interval before it reaches camp.':'Play both notes on your guitar, in order.'):kind==='name'?(len>1?'Tap the '+len+' notes in the order you hear them.':'Tap its number before it reaches camp.'):(len>1?'Play the '+len+' notes on your guitar, in order.':'Play its note on your guitar.')}</div>
     ${lv.king&&html`<div style=${{margin:'8px 0',padding:'8px 12px',borderRadius:12,background:'#2a1c10',border:'1px solid #8a5a34',color:'#ffd9a3'}}>${C.king}: ${C.kPre}</div>`}
     <div className="mu" style=${{marginTop:6}}>${perk.hearts} hearts${spells.length?' · Spells: '+spells.map(x=>x[2]+' ×'+(x[0]==='f'?perk.fz:x[0]==='h'?perk.hn:perk.hl)).join(', '):' · No spells yet. Win stars and open the Skill tree.'}</div>
@@ -2246,8 +2251,8 @@ function RushFight({lv,q,sel,mic,onResult,onExit,onNext,onTree,nextOk,nextLabel}
     ${lv.king&&html`<div className="mu" style=${{margin:'8px 0'}}>${C.kWin}</div>`}
     <div className="row" style=${{justifyContent:'center'}}>${nextOk&&Bx(false,onNext,nextLabel,'go')}${Bx(false,onTree,'🌳 Skill tree')}${Bx(false,start,'↻ Again')}${Bx(false,onExit,'Map')}</div></div>`}
   ${ph==='lose'&&res&&html`<div style=${{textAlign:'center',padding:'10px 0'}}>
-    <div className="big" style=${{color:'#ff6b7a'}}>The wildlife won this round</div>
-    <div className="mu">You got ${res.hits} right. Spells and hearts from the Skill tree help.</div>
+    <div className="big" style=${{color:'#ff6b7a'}}>${endless?'Game over':'The wildlife won this round'}</div>
+    <div className="mu">${endless?'Score: '+res.hits+'. Best: '+Math.max(res.hits,(q.st.best||{})['c'+lv.ch]||0)+'.':'You got '+res.hits+' right. Spells and hearts from the Skill tree help.'}</div>
     <div className="row" style=${{justifyContent:'center'}}>${Bx(false,start,'↻ Try again','go')}${Bx(false,onTree,'🌳 Skill tree')}${Bx(false,onExit,'Map')}</div></div>`}
  </div>`}
 
@@ -2314,7 +2319,7 @@ const qDeco=(th,o)=>{const p=html`<g key=${o.j}></g>`;
   :o.t===1?html`<g key=${o.j} transform=${tr}><rect x="-3" y="12" width="6" height="14" fill="#4a3320"/><polygon points="-20,16 0,-26 20,16" fill="#2a6a52"/><polygon points="-20,16 0,-26 20,16" fill="none" stroke="#fff" strokeWidth="5" strokeDasharray="22 100"/><polygon points="-9,-8 0,-26 9,-8 4,-10 0,-6 -4,-10" fill="#fff"/></g>`
   :o.t===2?html`<g key=${o.j} transform=${tr}><polygon points="-18,14 -9,-20 0,14" fill="#cfeaf8" stroke="#8fc3e0" strokeWidth="2"/><polygon points="-2,14 8,-12 18,14" fill="#e2f3fc" stroke="#8fc3e0" strokeWidth="2"/></g>`
   :html`<g key=${o.j} transform=${tr}><ellipse rx="26" ry="10" fill="#ffffff" stroke="#b9d2e4" strokeWidth="2"/></g>`};
-function QuestMap({q,mic,ci,onCh,onPlay,onTree,onStory}){
+function QuestMap({q,mic,ci,onCh,onEndless,onPlay,onTree,onStory}){
  const ch=ADC[ci],TM=QMT[ch.theme],levels=ch.levels,W=360,SP=92,H=SP*levels.length+190,st=q.st;
  const pt=(i)=>({x:180+98*Math.sin(i*1.15+.3),y:H-95-i*SP});
  const P=[{x:pt(0).x,y:pt(0).y+90},...levels.map((_,i)=>pt(i)),{x:pt(levels.length-1).x,y:pt(levels.length-1).y-80}];
@@ -2332,8 +2337,8 @@ function QuestMap({q,mic,ci,onCh,onPlay,onTree,onStory}){
  return html`<div>
   <div className="card" style=${{padding:'12px 14px'}}><div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
    <div><div className="eye">Ear training adventure</div><b style=${{fontSize:19}}>Defend the campsite</b></div>
-   <div style=${{display:'flex',gap:6,flexWrap:'wrap'}}>${Bx(false,onTree,'🌳 Skills · ★'+pts,pts>0?'go':null)}${Bx(false,onStory,'📖 Story')}</div></div>
-   <div className="mu" style=${{marginTop:6}}>★ ${qStarsTotal(st)} / ${levels.length*3} stars earned</div></div>
+   <div style=${{display:'flex',gap:6,flexWrap:'wrap'}}>${Bx(false,onTree,'🌳 Skills · ★'+pts,pts>0?'go':null)}${Bx(false,onStory,'📖 Story')}${Bx(false,()=>onEndless(ci),'♾ Endless'+(((st.best||{})['c'+ch.id])?' · best '+st.best['c'+ch.id]:''),null,(st.s[levels[9].id]||0)<1)}</div></div>
+   <div className="mu" style=${{marginTop:6}}>★ ${qStarsTotal(st)} / ${levels.length*3} stars earned${(st.s[levels[9].id]||0)<1?' · Endless unlocks when you beat the king':''}</div></div>
   <div className="seg" style=${{margin:'8px 0'}}>${ADC.map((c,k)=>{const ok=qChOk(st,k);return html`<button key=${c.id} className=${'b'+(k===ci?' on':'')} disabled=${!ok} onClick=${()=>onCh(k)} aria-label=${'Chapter '+c.id+': '+c.t+(ok?'':' (locked: beat the previous king)')} style=${{opacity:ok?1:.5}}>${ok?'':'🔒 '}${c.id}. ${c.t}</button>`})}</div>
   <div className="mu" style=${{margin:'0 2px 8px'}}>${ch.intro}</div>
   <div style=${{borderRadius:22,overflow:'hidden',border:'2px solid #2a3a57',margin:'8px auto',maxWidth:520,background:TM.g[3]}}>
@@ -2373,15 +2378,17 @@ function QuestHub({sel,mic}){
  const q=useQuest(),[view,setView]=useState('map'),[lv,setLv]=useState(null),[fk,setFk]=useState(0);
  const [ci,setCi]=useState(()=>{let c=0;ADC.forEach((x,k)=>{if(qChOk(q.st,k))c=k});return c});
  const levels=ADC[ci].levels;
+ const onScore=(l,sc)=>q.save(o=>({...o,best:{...(o.best||{}),['c'+l.ch]:Math.max(sc,(o.best||{})['c'+l.ch]||0)}}));
+ const endlessLv=(k)=>{const C=ADC[k],L=C.levels,top=L[9],ens=[...new Set(L.flatMap(l=>l.en))];return{id:'c'+C.id+'inf',ch:C.id,n:'∞',t:'Endless',d:'Enemies keep coming and get faster. Your score is how many you beat. Your hearts are your only lives.',pool:top.pool,cnt:Infinity,sp:.75,len:top.len||1,dir:'mix',en:ens,endless:true}};
  const onResult=(l,stars)=>q.save(o=>({...o,s:{...o.s,[l.id]:Math.max(o.s[l.id]||0,stars)}}));
  const story=!q.st.seen||view==='story';
  const closeStory=()=>{q.save(o=>({...o,seen:true}));setView('map')};
  let body;
  if(view==='tree')body=html`<${SkillTree} q=${q} onBack=${()=>setView('map')}/>`;
- else if(view==='fight'&&lv){const i=levels.indexOf(lv),nx=levels[i+1],more=!nx&&ci<ADC.length-1;
-  body=html`<${RushFight} key=${fk} lv=${lv} q=${q} sel=${sel} mic=${mic} onResult=${onResult} onExit=${()=>setView('map')} onTree=${()=>setView('tree')}
+ else if(view==='fight'&&lv){const i=levels.indexOf(lv),nx=lv.endless?undefined:levels[i+1],more=!lv.endless&&!nx&&ci<ADC.length-1;
+  body=html`<${RushFight} key=${fk} lv=${lv} q=${q} sel=${sel} mic=${mic} onResult=${onResult} onScore=${onScore} onExit=${()=>setView('map')} onTree=${()=>setView('tree')}
    nextOk=${!!nx||more} nextLabel=${nx?'Next level →':'Next chapter →'} onNext=${()=>{if(nx){setLv(nx);setFk(k=>k+1)}else if(more){setCi(ci+1);setView('map')}}}/>`}
- else body=html`<${QuestMap} key=${ci} q=${q} mic=${mic} ci=${ci} onCh=${setCi} onPlay=${(l)=>{setLv(l);setFk(k=>k+1);setView('fight')}} onTree=${()=>setView('tree')} onStory=${()=>setView('story')}/>`;
+ else body=html`<${QuestMap} key=${ci} q=${q} mic=${mic} ci=${ci} onCh=${setCi} onEndless=${(k)=>{setLv(endlessLv(k));setFk(f=>f+1);setView('fight')}} onPlay=${(l)=>{setLv(l);setFk(k=>k+1);setView('fight')}} onTree=${()=>setView('tree')} onStory=${()=>setView('story')}/>`;
  return html`<div>${body}${story&&html`<${QStory} onClose=${closeStory}/>`}</div>`}
 /* ---------- Intervals and Modes drills (Free practice) ---------- */
 const MODE_SH=['Major','Minor','Dorian','Mixolydian','Lydian','Phrygian','Locrian'];
