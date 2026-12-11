@@ -2336,19 +2336,97 @@ function QuestHub({sel,mic}){
    nextOk=${!!nx||more} nextLabel=${nx?'Next level →':'Next chapter →'} onNext=${()=>{if(nx){setLv(nx);setFk(k=>k+1)}else if(more){setCi(ci+1);setView('map')}}}/>`}
  else body=html`<${QuestMap} key=${ci} q=${q} mic=${mic} ci=${ci} onCh=${setCi} onPlay=${(l)=>{setLv(l);setFk(k=>k+1);setView('fight')}} onTree=${()=>setView('tree')} onStory=${()=>setView('story')}/>`;
  return html`<div>${body}${story&&html`<${QStory} onClose=${closeStory}/>`}</div>`}
+/* ---------- Intervals and Modes drills (Free practice) ---------- */
+const INT_LIST=[
+ {s:7,n:'Perfect 5th',h:'Open and strong. Power chords are built on it.'},
+ {s:12,n:'Octave',h:'The same note, higher. It sounds like home again.'},
+ {s:4,n:'Major 3rd',h:'Bright and happy. The heart of a major chord.'},
+ {s:3,n:'Minor 3rd',h:'Darker and sadder. The heart of a minor chord.'},
+ {s:5,n:'Perfect 4th',h:'Stable but wants to move. Like the "Amen" at the end of a hymn.'},
+ {s:2,n:'Major 2nd',h:'One whole step. Gentle, like walking up a scale.'},
+ {s:1,n:'Minor 2nd',h:'One half step. Tight and tense.'},
+ {s:9,n:'Major 6th',h:'Warm and hopeful.'},
+ {s:8,n:'Minor 6th',h:'Wistful and dramatic.'},
+ {s:11,n:'Major 7th',h:'Dreamy. It leans up toward the octave.'},
+ {s:10,n:'Minor 7th',h:'Bluesy and relaxed.'},
+ {s:6,n:'Tritone',h:'The "devil\'s interval". Unstable and edgy.'}];
+const MODE_LIST=[
+ {n:'Major (Ionian)',iv:[0,2,4,5,7,9,11],h:'Bright and happy. The standard major scale.'},
+ {n:'Minor (Aeolian)',iv:[0,2,3,5,7,8,10],h:'Sad and serious. The natural minor scale.'},
+ {n:'Dorian',iv:[0,2,3,5,7,9,10],h:'Minor with a lifted 6th. Cool and soulful.'},
+ {n:'Mixolydian',iv:[0,2,4,5,7,9,10],h:'Major with a flat 7th. Bluesy, with a rock and worship feel.'},
+ {n:'Lydian',iv:[0,2,4,6,7,9,11],h:'Major with a raised 4th. Dreamy and floating.'},
+ {n:'Phrygian',iv:[0,1,3,5,7,8,10],h:'Minor with a flat 2nd. Dark, with a Spanish flavour.'},
+ {n:'Locrian',iv:[0,1,3,5,6,8,10],h:'Flat 2nd and flat 5th. Very unstable, rarely used.'}];
+const imLoad=()=>{try{return JSON.parse(localStorage.getItem('fl-ear2')||'{}')}catch(e){return{}}};
+const imProg=(kind)=>{const L=kind==='int'?INT_LIST:MODE_LIST,o=imLoad()[kind]||{};return{u:Math.min(L.length,Math.max(3,o.u||3)),miss:o.miss||{}}};
+function IntModeDrill({kind,onExit}){
+ const isI=kind==='int',ITEMS=isI?INT_LIST:MODE_LIST;
+ const [pr,setPr]=useState(()=>imProg(kind));
+ const [dir,setDir]=useState('up'),[q,setQ]=useState(null),[ph,setPh]=useState('idle'),[res,setRes]=useState(null);
+ const [sc,setSc]=useState({ok:0,n:0,streak:0,best:0}),[recent,setRecent]=useState([]);
+ const tm=useRef([]);
+ const clearT=()=>{tm.current.forEach(clearTimeout);tm.current=[]};
+ useEffect(()=>()=>{tm.current.forEach(clearTimeout);hush('ear')},[]);
+ const save=(p)=>{try{const o=imLoad();o[kind]={u:p.u,miss:p.miss};localStorage.setItem('fl-ear2',JSON.stringify(o))}catch(e){}};
+ const play=(qq)=>{clearT();hush('ear');VTAG='ear';let end=1.5;
+  try{if(isI){const [a,b]=qq.notes;if(qq.dir==='both'){pluck(a,0,2.2,.22);pluck(b,0,2.2,.22);end=2.4}else{pluck(a,0,1.4,.24);pluck(b,.8,2.2,.24);end=3}}
+   else{const T=qq.T,sc=qq.item.iv.map(x=>T+x).concat([T+12]);pluck(T-12,0,sc.length*.4+1.5,.1);sc.forEach((m,i)=>pluck(m,i*.4,i===sc.length-1?2:.9,.24));end=sc.length*.4+1.6}
+  }finally{VTAG=null}
+  return end};
+ const ask=()=>{clearT();
+  const L=ITEMS.slice(0,pr.u),w=L.map((x,i)=>1+Math.min(4,pr.miss[i]||0));let id,tr=0;
+  do{let r=Math.random()*w.reduce((a,b)=>a+b,0);id=0;while(r>w[id]&&id<L.length-1){r-=w[id];id++}tr++}while(q&&q.id===id&&L.length>1&&tr<10);
+  const item=ITEMS[id];let qq;
+  if(isI){const d=dir==='up'?'up':dir==='down'?'down':'both',root=d==='down'?55+rnd(12):48+rnd(12);qq={id,item,dir:d,notes:d==='down'?[root,root-item.s]:[root,root+item.s]}}
+  else qq={id,item,T:48+rnd(12)};
+  setQ(qq);window.__IMQ=qq;setRes(null);setPh('hear');const end=play(qq);tm.current.push(setTimeout(()=>setPh('answer'),end*1000+100))};
+ const pick=(id)=>{if(ph!=='answer')return;const ok=id===q.id;
+  const miss={...pr.miss};if(ok){if(miss[q.id]>0)miss[q.id]--}else miss[q.id]=(miss[q.id]||0)+1;
+  let u=pr.u,msg='',rec=[...recent,ok].slice(-10);
+  if(rec.length>=10&&rec.filter(Boolean).length>=8&&u<ITEMS.length){u++;msg='New unlocked: '+ITEMS[u-1].n+'!';rec=[]}
+  const np={u,miss};setPr(np);save(np);setRecent(rec);
+  setSc(s=>({ok:s.ok+(ok?1:0),n:s.n+1,streak:ok?s.streak+1:0,best:Math.max(s.best,ok?s.streak+1:0)}));
+  setRes({ok,picked:ITEMS[id].n,msg});setPh('result');
+  if(!ok){clearT();tm.current.push(setTimeout(()=>play(q),400))}};
+ const L=ITEMS.slice(0,pr.u),title=isI?'Intervals':'Modes';
+ return html`<div className="card">
+  <div className="row" style=${{justifyContent:'space-between'}}><h2 style=${{margin:0}}>${title}</h2>${Bx(false,()=>{clearT();hush('ear');onExit()},'← Back')}</div>
+  <div className="mu">${isI?'You hear two notes. Which interval is it?':'You hear a scale from its root note. Which mode is it?'} ${pr.u} of ${ITEMS.length} unlocked. Get 8 of 10 right to unlock the next.</div>
+  <div className="mu">${sc.ok} right of ${sc.n} · Streak ${sc.streak} · Best ${sc.best}</div>
+  ${isI&&html`<div className="row"><span className="mu">Direction</span>${[['up','Up'],['down','Down'],['both','Together']].map(([k,t])=>Bx(dir===k,()=>setDir(k),t))}</div>`}
+  ${ph==='idle'?html`<div style=${{textAlign:'center',padding:'10px 0'}}><button className="b go bigbtn" onClick=${ask}>▶ Start</button></div>`
+  :html`<div>
+   <div className="row" style=${{justifyContent:'center'}}>${Bx(false,()=>{const end=play(q);if(ph==='answer'){}},'🔁 Hear again')}</div>
+   ${ph==='hear'&&html`<div className="big" style=${{textAlign:'center',margin:'12px 0',color:'#38bdf8'}}>🎧 Listen…</div>`}
+   ${ph==='answer'&&html`<div><div className="big" style=${{textAlign:'center',margin:'8px 0'}}>${isI?'Which interval?':'Which mode?'}</div>
+     <div className="agrid" style=${{gridTemplateColumns:'repeat(auto-fill,minmax(130px,1fr))',gap:8}}>${L.map((x,i)=>html`<button key=${i} className="card2" onClick=${()=>pick(i)} style=${{minHeight:56,padding:'8px 4px'}}><b style=${{fontSize:15}}>${x.n}</b></button>`)}</div></div>`}
+   ${ph==='result'&&html`<div className=${'res '+(res.ok?'good':'bad')}><div className="big">${res.ok?'✓ Correct':'✗ Not this time'}</div>
+     <div className="mu"><b>${q.item.n}</b>${res.ok?'':' (you picked '+res.picked+')'}. ${q.item.h}</div>
+     ${res.msg&&html`<div className="big" style=${{color:'#fbbf24',margin:'6px 0'}}>🔓 ${res.msg}</div>`}
+     <button className="b go bigbtn" onClick=${ask}>Next →</button></div>`}
+  </div>`}
+ </div>`}
+
 function EarHub({sel}){
  const mic=useMic();
  const [tab,setTab]=useState('quest'),[drill,setDrill]=useState(null);
  const [stars,setStars]=useState(()=>{try{return JSON.parse(localStorage.getItem('fl-ear-stars')||'{}')}catch(e){return{}}});
- const [fk,setFk]=useState('name'),[fl,setFl]=useState(1),[flen,setFlen]=useState(3),[hold,setHold]=useState(false),[rk,setRk]=useState(false);
+ const [imd,setImd]=useState(null),[ft,setFt]=useState('notes'),[fk,setFk]=useState('name'),[fl,setFl]=useState(1),[flen,setFlen]=useState(3),[hold,setHold]=useState(false),[rk,setRk]=useState(false);
  const setStar=(id,s)=>setStars(o=>{const nx={...o,[id]:Math.max(o[id]||0,s)};try{localStorage.setItem('fl-ear-stars',JSON.stringify(nx))}catch(e){}return nx});
  const total=E_CH.reduce((a,c)=>a+c.d.reduce((b,d)=>b+(stars[d.id]||0),0),0),max=E_CH.reduce((a,c)=>a+c.d.length*3,0);
  const open=(d,title)=>setDrill({key:Date.now(),title,kind:d.k,pool:E_POOLS[d.p],minor:d.minor,n:10,len:d.len,id:d.id});
  let body;
- if(drill)body=html`<${EarDrill} key=${drill.key} kind=${drill.kind} pool=${drill.pool} minor=${drill.minor} sel=${sel} n=${drill.n} len=${drill.len} hold=${drill.hold} rkey=${drill.rkey} mic=${mic} title=${drill.title}
+ if(imd)body=html`<${IntModeDrill} key=${imd} kind=${imd} onExit=${()=>setImd(null)}/>`;
+ else if(drill)body=html`<${EarDrill} key=${drill.key} kind=${drill.kind} pool=${drill.pool} minor=${drill.minor} sel=${sel} n=${drill.n} len=${drill.len} hold=${drill.hold} rkey=${drill.rkey} mic=${mic} title=${drill.title}
    onDone=${(s)=>{if(drill.id)setStar(drill.id,s)}} onExit=${()=>setDrill(null)}/>`;
  else if(tab==='quest')body=html`<${QuestHub} sel=${sel} mic=${mic}/>`;
- else if(tab==='free')body=html`<div className="card"><h2>Free practice</h2><div className="mu">No score to beat. Practise as long as you like.</div>
+ else if(tab==='free'&&ft!=='notes'){const pg=imProg(ft),L=ft==='int'?INT_LIST:MODE_LIST;
+   body=html`<div className="card"><h2>Free practice</h2><div className="seg">${[['notes','Notes in a key'],['int','Intervals'],['mode','Modes']].map(([k,t])=>Bx(ft===k,()=>setFt(k),t))}</div>
+   <div className="mu" style=${{marginTop:8}}>${ft==='int'?'Hear two notes and name the gap, from the 5th to the tritone.':'Hear a scale and name the mode. Can you tell Dorian from Mixolydian?'}</div>
+   <div className="mu">${pg.u} of ${L.length} unlocked: ${L.slice(0,pg.u).map(x=>x.n).join(', ')}. The ones you miss come up more often.</div>
+   <div className="row">${Bx(false,()=>setImd(ft),'▶ Start practising','go')}${Bx(false,()=>{try{const o=imLoad();delete o[ft];localStorage.setItem('fl-ear2',JSON.stringify(o))}catch(e){}setFt(ft+' ');setTimeout(()=>setFt(ft),0)},'Reset progress')}</div></div>`}
+ else if(tab==='free')body=html`<div className="card"><h2>Free practice</h2><div className="seg">${[['notes','Notes in a key'],['int','Intervals'],['mode','Modes']].map(([k,t])=>Bx(ft===k,()=>setFt(k),t))}</div><div className="mu" style=${{marginTop:8}}>No score to beat. Practise as long as you like.</div>
    <div className="mu" style=${{marginTop:8}}>What to do</div><div className="seg">${Object.keys(E_KIND).map(k=>Bx(fk===k,()=>setFk(k),E_KIND[k]))}</div>
    <div className="mu" style=${{marginTop:8}}>Which notes</div><div className="seg">${E_POOLS.map((p,i)=>Bx(fl===i,()=>setFl(i),p.length+' notes'))}</div>
    <div className="mu">${E_POOLS[fl].map(d=>E_LAB[sel.minor?'min':'maj'][d]).join('  ')}</div>
@@ -2392,7 +2470,7 @@ const DEST=[
  {k:'games',s:'quiz',t:'Fretboard quiz',w:'name note find all neck speed'},
  {k:'games',s:'mic',t:'Play with guitar',w:'microphone input falling notes arpeggio band speed find'},
  {k:'games',s:'riff',t:'Riff trainer',w:'riff lick fills worship listen repeat audio melody'},
- {k:'games',s:'ear',t:'Ear training',w:'ear adventure beaver king canadian levels map chapters degrees intervals chords key stars'},
+ {k:'games',s:'ear',t:'Ear training',w:'ear intervals modes dorian mixolydian tritone adventure beaver king canadian levels map chapters degrees intervals chords key stars'},
  {k:'road',t:"Today's plan",w:'roadmap timer daily routine progress steps'}];
 const roadStats=()=>{let d={};try{d=JSON.parse(localStorage.getItem('fl-road')||'{}')}catch(e){}const all=STAGES.flatMap(s=>s.steps);const n=all.filter(x=>d[x[0]]).length;return{n,total:all.length,pct:all.length?Math.round(100*n/all.length):0}};
 const keyName=(sel)=>sel.minor?(sel.i>=7?FL:SH)[mod(MAJ[sel.i]+9)]+' minor':MAJN[sel.i]+' major';
