@@ -934,9 +934,12 @@ function ChordMap({sel,setSel}){
 
 /* ---------- mic games ---------- */
 function detect(x,sr){
- let e=0;for(let i=0;i<1024;i++)e+=x[i]*x[i];if(Math.sqrt(e/1024)<.008)return null;
- const lo=Math.floor(sr/1200),hi=Math.min(Math.floor(sr/70),1000),ns=[];
- for(let t=lo;t<=hi;t++){let a=0,m=0;for(let i=0;i<1024;i++){a+=x[i]*x[i+t];m+=x[i]*x[i]+x[i+t]*x[i+t]}ns[t]=m?2*a/m:0}
+ const k=Math.max(1,Math.round(sr/48000));/* high sample rates (88/96 kHz) are averaged down so low strings still fit */
+ if(k>1){const n=Math.floor(x.length/k),y=new Float32Array(n);for(let i=0;i<n;i++){let a=0;for(let j=0;j<k;j++)a+=x[i*k+j];y[i]=a/k}x=y;sr/=k}
+ let hi=Math.floor(sr/70),W=Math.min(1024,x.length-hi-2);if(W<512){W=Math.min(1024,Math.max(256,x.length>>1));hi=Math.max(40,x.length-W-2)}
+ const o=Math.max(0,x.length-hi-W-2),lo=Math.floor(sr/1200),ns=[];
+ let e=0;for(let i=0;i<W;i++)e+=x[o+i]*x[o+i];if(Math.sqrt(e/W)<.008)return null;
+ for(let t=lo;t<=hi;t++){let a=0,m=0;for(let i=0;i<W;i++){const p=x[o+i],q=x[o+i+t];a+=p*q;m+=p*p+q*q}ns[t]=m?2*a/m:0}
  let neg=false;const pk=[];for(let t=lo+1;t<hi;t++){if(ns[t]<0)neg=true;if(neg&&ns[t]>0&&ns[t]>ns[t-1]&&ns[t]>=ns[t+1])pk.push(t)}
  if(!pk.length)return null;const mx=Math.max(...pk.map(t=>ns[t]));if(mx<.6)return null;
  const t=pk.find(t=>ns[t]>=.9*mx),a=ns[t-1],b=ns[t],c=ns[t+1],d=a-2*b+c;return sr/(t+(d?.5*(a-c)/d:0))}
@@ -961,14 +964,14 @@ function useMic(){
   try{const all=await navigator.mediaDevices.enumerateDevices();if(my===GEN.current)setDevs(all.filter(d=>d.kind==='audioinput'))}catch(e){}
   if(my!==GEN.current){killSt();return}
   const c=ctx();try{if(c.state==='suspended'&&c.resume)c.resume().catch(()=>{})}catch(e){}
-  const src=c.createMediaStreamSource(st),gn=c.createGain(),an=c.createAnalyser();gn.gain.value=boost;an.fftSize=2048;src.connect(gn);gn.connect(an);
-  const buf=new Float32Array(2048);let last=-1,cnt=0,fr=0,fired=false,prev=0,since=99;
+  const src=c.createMediaStreamSource(st),gn=c.createGain(),an=c.createAnalyser();gn.gain.value=boost;an.fftSize=4096;src.connect(gn);gn.connect(an);
+  const buf=new Float32Array(4096);let last=-1,cnt=0,fr=0,fired=false,prev=0,since=99;
   const loop=()=>{an.getFloatTimeDomainData(buf);
-   let en=0;for(let i=1536;i<2048;i++)en+=buf[i]*buf[i];const rn=Math.sqrt(en/512);since++;
+   let en=0;for(let i=3584;i<4096;i++)en+=buf[i]*buf[i];const rn=Math.sqrt(en/512);since++;
    if(rn>.012&&rn>prev*1.7&&since>6){since=0;last=-1;cnt=0;fired=false}
    prev=rn;
    const f=detect(buf,c.sampleRate);let pc=-1,m=0;
-   if(++fr%3===0){let e=0;for(let i=0;i<1024;i++)e+=buf[i]*buf[i];setLvl(Math.min(1,Math.sqrt(e/1024)*6))}
+   if(++fr%3===0){let e=0;for(let i=3072;i<4096;i++)e+=buf[i]*buf[i];setLvl(Math.min(1,Math.sqrt(e/1024)*6))}
    if(f){m=Math.round(69+12*Math.log2(f/440));pc=mod(m)}
    if(pc===last)cnt++;else{last=pc;cnt=1;fired=false}
    if(pc>=0&&cnt>=3&&!fired){fired=true;setHeard({pc,m,f,id:Date.now()})}
