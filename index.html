@@ -1271,7 +1271,7 @@ function RhythmMelody({sel,setSel}){
  useEffect(()=>{const h=mic.heard,P=posRef.current;if(!playing||!h||!P||P.cnt||P.bar<0||level===4)return;
   const eNow=P.e+(performance.now()-P.at)/(eSec*1000),ts=tgtRef.current[P.bar]||[];let near=null,hit=false;
   ts.forEach((t,i)=>{const key=P.nb+':'+i;if(hitRef.current[key])return;if(eNow>=t.e-.6&&eNow<=t.e+2.2){near=t;if(h.pc===t.pc){hitRef.current[key]='hit';scRef.current.hit++;hit=true}}});
-  if(hit){setHv({...hitRef.current});setSc({...scRef.current});setLast({ok:true,txt:'Hit: '+nm(h.pc)})}
+  if(hit){MEV('rm',{});setHv({...hitRef.current});setSc({...scRef.current});setLast({ok:true,txt:'Hit: '+nm(h.pc)})}
   else if(near)setLast({ok:false,txt:'Heard '+nm(h.pc)+', wanted '+nm(near.pc)})},[mic.heard&&mic.heard.id]);
  const preview=()=>{if(!B.shape.length)return;hush();B.shape.forEach((n,i)=>pluck(n.m,i*.03,1.4,.2));B.t.forEach(t=>pluck(t.m,t.e*eSec+.05,.9,.26))};
  const role=(m)=>{const iv=mod(m-ch.root);return iv===0?0:(iv===3||iv===4)?1:2};
@@ -1435,7 +1435,7 @@ function EarTrainer(){
   const ok=id===q.id,key=mode+':'+q.id,st=ok?sess.streak+1:0;
   setRes({ok,pick:id});
   setStats(s=>{const o=s[key]||{ok:0,n:0};return {...s,[key]:{ok:o.ok+(ok?1:0),n:o.n+1}}});
-  setSess({ok:sess.ok+(ok?1:0),n:sess.n+1,streak:st});
+  setSess({ok:sess.ok+(ok?1:0),n:sess.n+1,streak:st});MEV('ear',{ok});
   if(st>(best[mode]||0))setBest({...best,[mode]:st});
  };
  const go=(m)=>{stopAll();setMode(m);setQ(null);setRes(null);setSess({ok:0,n:0,streak:0})};
@@ -1790,6 +1790,7 @@ function RiffTrainer(){
 
 
 /* ---------- roadmap ---------- */
+let MLIS=null;const MEV=(t,d)=>{try{if(MLIS)MLIS(t,d||{})}catch(e){}};
 const STAGES=[
  {id:'neck',t:'1. Name notes fast',wk:'2-3 weeks',goal:'Say any note on the neck in about 2 seconds.',steps:[
   ['n1','"Name the note": get 10 in a row right',['games','quiz']],
@@ -1818,9 +1819,27 @@ const STAGES=[
   ['r3','Add one fill a week from songs your band plays',['games','riff']]]}
 ];
 
-const todayBlocks=()=>{let done={};try{done=JSON.parse(localStorage.getItem('fl-road')||'{}')}catch(e){}
- const cur=STAGES.filter(x=>x.id!=='ear').find(x=>x.steps.some(y=>!done[y[0]])),next=cur&&cur.steps.find(y=>!done[y[0]]);
- return [{min:3,label:'Warm-up: "Name the note"',to:['games','quiz']},{min:7,label:next?next[1]:'Free play: jam over the band loop',to:next?next[2]:['scales']},{min:2,label:'Ear training: a few rounds',to:['games','ear']}]};
+const MIS={
+ qn:{k:'qn',t:'Name the note: get 10 in a row',n:10,st:1,ev:'qz',f:d=>d.type==='name',to:['games','quiz'],tick:'n1',tip:'Fretboard quiz, "Name the note". One miss starts you back at 0.'},
+ qi:{k:'qi',t:'Name the interval: get 5 in a row',n:5,st:1,ev:'qz',f:d=>d.type==='int',to:['games','quiz'],tip:'Fretboard quiz, "Name the interval". One miss starts you back at 0.'},
+ qf:{k:'qf',t:'Find every note on the neck: 3 rounds',n:3,ev:'find',to:['games','quiz'],tip:'Fretboard quiz, "Find all on the neck". Tap every spot of the note.'},
+ ad:{k:'ad',t:'Ear Adventure: beat 2 levels',n:2,ev:'quest',f:d=>d.win,to:['games','ear'],tip:'Pick any open level on the map and win it.'},
+ a3:{k:'a3',t:'Ear Adventure: win a level with 3 stars',n:1,ev:'quest',f:d=>d.win&&d.stars>=3,to:['games','ear'],tip:'Lose 1 heart or fewer.'},
+ ed:{k:'ed',t:'Ear training: get 6 in a row',n:6,st:1,ev:'ear',to:['games','ear'],tip:'Free practice in the Ear training tab. One miss starts you back at 0.'},
+ rm:{k:'rm',t:'Rhythm + melody: hit 9 melody notes',n:9,ev:'rm',to:['games','rm'],tip:'Turn on guitar input, then play the gold notes on their beat.'}};
+const todayMissions=()=>{let done={};try{done=JSON.parse(localStorage.getItem('fl-road')||'{}')}catch(e){}
+ const day=Math.floor(Date.now()/864e5),cur=STAGES.filter(x=>x.id!=='ear').find(x=>x.steps.some(y=>!done[y[0]])),step=cur&&cur.steps.find(y=>!done[y[0]]);
+ let focus;
+ if(!step)focus={k:'free',t:'Free play: jam over the band loop',manual:1,to:['scales'],tip:'Play for a few minutes, then tap "I did it".'};
+ else if(step[0]==='n1')focus=MIS.qn;
+ else if(step[0][0]==='e')focus=MIS.ad;
+ else focus={k:'step',t:step[1],manual:1,tick:step[0],to:step[2],tip:'Do it, then tap "I did it" when it feels easy.'};
+ const warms=[MIS.qn,MIS.qi,MIS.qf].filter(m=>m.k!==focus.k),third=[MIS.ad,MIS.ed,MIS.rm,MIS.a3].filter(m=>m.k!==focus.k);
+ return [warms[day%warms.length],focus,third[day%third.length]]};
+const misStats=()=>{let o={total:0,days:[]};try{o={...o,...JSON.parse(localStorage.getItem('fl-mis')||'{}')}}catch(e){}return o};
+const misDay=(t)=>new Date(t).toISOString().slice(0,10);
+const misStreak=(o)=>{let n=0,d=Date.now();const has=(t)=>o.days.includes(misDay(t));if(!has(d))d-=864e5;while(has(d)){n++;d-=864e5}return n};
+const misBump=()=>{const o=misStats(),t=misDay(Date.now());o.total++;if(!o.days.includes(t))o.days=[...o.days,t].slice(-90);try{localStorage.setItem('fl-mis',JSON.stringify(o))}catch(e){}};
 const mmss=(ms)=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function Roadmap({go,sess,onStart,onClose}){
  const [done,setDone]=useState(()=>{try{return JSON.parse(localStorage.getItem('fl-road')||'{}')}catch(e){return{}}});
@@ -1829,20 +1848,20 @@ function Roadmap({go,sess,onStart,onClose}){
  const cur=STAGES.filter(x=>x.id!=='ear').find(x=>cnt(x)<x.steps.length);
  const next=cur&&cur.steps.find(x=>!done[x[0]]);
  const openB=(t,label)=>t?Bx(false,()=>go(t[0],t[1]),label||'Open','go'):null;
- const blocks=todayBlocks();
+ const blocks=sess?sess.bl:todayMissions(),ms=misStats(),stk=misStreak(ms);
  return html`<div>
   <div className="card"><h2>Your roadmap</h2>
    <div className="mu">Built for 10-15 minutes a day. Do the stages in order. Ear training runs alongside. Tick each step when it feels easy, not just when you've tried it.</div>
    ${cur?html`<div className="mu" style=${{marginTop:6}}>You are on <b>${cur.t}</b>: ${cur.goal}</div>`:html`<div className="mu" style=${{marginTop:6}}>All stages ticked. Keep adding one fill a week.</div>`}
   </div>
-  <div className="card"><h2>Today's plan · 12 min</h2>
-   <div className="mu">Do these in order. Press Start and a timer runs along the bottom of the screen and moves you to the next block.</div>
-   ${blocks.map((bk,i)=>html`<div key=${i} className="row" style=${{justifyContent:'space-between',alignItems:'center'}}><div style=${{flex:1,minWidth:180}}>${sess&&!sess.fin&&sess.i===i?'▶ ':sess&&sess.earned&&sess.earned[i]>0?'✅ ':''}<b>${i+1}. ${bk.min} min</b> <span className="mu">${bk.label}</span></div>${!sess||sess.fin?openB(bk.to):null}</div>`)}
-   ${!sess&&html`<div className="row">${Bx(false,onStart,'▶ Start timer','go')}</div>`}
-   ${sess&&!sess.fin&&html`<div className="mu" style=${{marginTop:6}}>Timer running. It's at the bottom of the screen.</div>`}
+  <div className="card"><h2>Today's missions</h2>
+   <div className="mu">Three goals you can finish. Each one ends the moment you reach it. ${ms.total} completed so far${stk>1?' · '+stk+' day streak 🔥':''}.</div>
+   ${blocks.map((bk,i)=>{const dn=sess&&sess.earned&&sess.earned[i]>0,cu=sess&&!sess.fin&&sess.i===i;return html`<div key=${i} className="row" style=${{justifyContent:'space-between',alignItems:'center'}}><div style=${{flex:1,minWidth:180}}>${cu?'▶ ':dn?'✅ ':'🎯 '}<b>${bk.t}</b></div>${!sess||sess.fin?openB(bk.to):null}</div>`})}
+   ${!sess&&html`<div className="row">${Bx(false,onStart,'▶ Start missions','go')}</div>`}
+   ${sess&&!sess.fin&&html`<div className="mu" style=${{marginTop:6}}>Mission in progress. Your progress bar is at the bottom of the screen.</div>`}
    ${sess&&sess.fin&&html`<div style=${{marginTop:10,padding:12,border:'2px solid #34d399',borderRadius:12}}>
-     <div className="big" style=${{fontSize:22}}>Session finished</div>
-     <div className="mu">Tick off any roadmap step below that now feels easy. Same plan tomorrow.</div>
+     <div className="big" style=${{fontSize:22}}>${sess.earned.filter(Boolean).length===sess.bl.length?'🏆 All 3 missions complete!':sess.earned.filter(Boolean).length+' of '+sess.bl.length+' missions complete'}</div>
+     <div className="mu">${sess.earned.filter(Boolean).length===sess.bl.length?'Nice work. New missions tomorrow.':'Start again to finish the rest.'} Tick off any roadmap step below that now feels easy.</div>
      <div className="row">${Bx(false,onClose,'Done','go')}</div></div>`}
   </div>
   ${STAGES.map(st=>html`<div key=${st.id} className="card">
@@ -1875,7 +1894,7 @@ function FretQuiz({sel}){
  const total=q&&q.type==='find'?[0,1,2,3,4,5].reduce((a,s)=>a+Array.from({length:13},(_,f)=>f).filter(f=>mod(OPEN[s]+f)===q.pc).length,0):0;
  const answer=(pc)=>{
   if(!q||q.fb)return;const ok=q.type==='int'?pc===q.d:pc===mod(OPEN[q.s]+q.f);
-  setScore(x=>ok?{...x,ok:x.ok+1}:{...x,miss:x.miss+1});setQ({...q,fb:ok?'ok':'bad'});
+  setScore(x=>ok?{...x,ok:x.ok+1}:{...x,miss:x.miss+1});MEV('qz',{type:q.type,ok});setQ({...q,fb:ok?'ok':'bad'});
   clearTimeout(TM.current);TM.current=setTimeout(()=>newQ(qt),ok?800:1500)};
  const onFret=(s,f)=>{
   tap(MIDI[s]+f);
@@ -1884,7 +1903,7 @@ function FretQuiz({sel}){
    if(mod(OPEN[s]+f)===q.pc){
     if(q.found.includes(k))return;
     const found=[...q.found,k];
-    if(found.length===total){setScore(x=>({...x,ok:x.ok+1}));setQ({...q,found,done:true});clearTimeout(TM.current);TM.current=setTimeout(()=>newQ(qt),1400)}
+    if(found.length===total){setScore(x=>({...x,ok:x.ok+1}));MEV('find',{});setQ({...q,found,done:true});clearTimeout(TM.current);TM.current=setTimeout(()=>newQ(qt),1400)}
     else setQ({...q,found});
    }else{setScore(x=>({...x,miss:x.miss+1}));setFlash(k);clearTimeout(FT.current);FT.current=setTimeout(()=>setFlash(null),500)}
   }};
@@ -1957,7 +1976,7 @@ function EarDrill({kind,pool,minor,sel,n,len,hold,rkey,mic,onDone,onExit,title})
   const end=playQ(qq,'all');tm.current.push(setTimeout(()=>setPh('answer'),end*1000+150))};
  const finish=(ok,extra)=>{if(fin.current)return;fin.current=true;
   setSc(s=>({ok:s.ok+(ok?1:0),n:s.n+1,streak:ok?s.streak+1:0,best:Math.max(s.best,ok?s.streak+1:0)}));
-  setRes({ok,extra});setPh('result');
+  MEV('ear',{ok});setRes({ok,extra});setPh('result');
   if(kind!=='echo'&&q){clearT();VTAG='ear';try{const d=q.degs[0],m=q.notes[0],path=[];
    if(d<=3){for(let k=d-1;k>=0;k--)path.push(m-(IV[d]-IV[k]))}else{for(let k=d+1;k<=6;k++)path.push(m+(IV[k]-IV[d]));path.push(m+12-IV[d])}
    path.forEach((x,i)=>snd(x,.6+i*.4,.9,.2))}finally{VTAG=null}}};
@@ -2279,7 +2298,7 @@ function RushFight({lv,q,sel,mic,onResult,onScore,onExit,onNext,onTree,nextOk,ne
  const playFront=(S)=>{const f=front(S);if(f)qSeq(f.snd||f.mid,f.T,mm||(perk.hum&&!ints),mm?.36:undefined)};
  const finish=(S,win)=>{if(S.over)return;S.over=true;S.fx=[];cancelAnimationFrame(raf.current);
   const stars=win?(S.lost<=1?3:S.lost<=3?2:1):0;
-  setRes({win,stars,lost:S.lost,hits:S.hits,miss:S.miss,prev});setPh(win?'win':'lose');if(endless)onScore(lv,S.hits);else onResult(lv,stars);persist();q.save(o=>({...o,miss:wk.current}));setTk(k=>k+1)};
+  setRes({win,stars,lost:S.lost,hits:S.hits,miss:S.miss,prev});setPh(win?'win':'lose');MEV('quest',{win,stars});if(endless)onScore(lv,S.hits);else onResult(lv,stars);persist();q.save(o=>({...o,miss:wk.current}));setTk(k=>k+1)};
  const hit=(S,f)=>{f.hp--;S.hits++;
   if(f.hp<=0){S.en=S.en.filter(e=>e!==f);fx(S,'puff',f.x,f.boss?'KO!':'+1');setMsg('')}
   else{reseq(S,f);f.x=Math.min(1.04,f.x+.1);S.target=null;fx(S,'puff',f.x,'HIT');setMsg('Hit! Again.')}};
@@ -2543,7 +2562,7 @@ function IntModeDrill({kind,onExit}){
   if(rec.length>=10&&rec.filter(Boolean).length>=8&&u<ITEMS.length){u++;msg='New unlocked: '+ITEMS[u-1].n+'!';rec=[]}
   const np={u,miss};setPr(np);save(np);setRecent(rec);
   setSc(s=>({ok:s.ok+(ok?1:0),n:s.n+1,streak:ok?s.streak+1:0,best:Math.max(s.best,ok?s.streak+1:0)}));
-  setRes({ok,picked:ITEMS[id].n,msg});setPh('result');
+  MEV('ear',{ok});setRes({ok,picked:ITEMS[id].n,msg});setPh('result');
   if(!ok){clearT();tm.current.push(setTimeout(()=>play(q),400))}};
  const L=ITEMS.slice(0,pr.u),title=isI?'Intervals':'Modes';
  return html`<div className="card">
@@ -2643,7 +2662,7 @@ function HomeScreen({go,sel,setSel,snd,toggleSnd,startPlan}){
   <div className="stats"><div className="stat"><b>${rs.n}</b><span>Steps complete</span></div><label className="stat" style=${{position:'relative',cursor:'pointer'}}><b>${sel.minor?keyName(sel).split(' ')[0]+'m':MAJN[sel.i]}</b><span>Current key ▾</span><select aria-label="Key" value=${(sel.minor?'m':'M')+sel.i} onChange=${e=>{const v=e.target.value;setSel({i:+v.slice(1),minor:v[0]==='m'})}} style=${{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0,cursor:'pointer',fontSize:16}}>${MAJ.map((_,i)=>html`<option key=${'M'+i} value=${'M'+i}>${MAJN[i]} major</option>`)}${MAJ.map((_,i)=>html`<option key=${'m'+i} value=${'m'+i}>${MINN[i].replace('m','')} minor</option>`)}</select></label><button className="stat" onClick=${toggleSnd} aria-label="Practice sound"><b>${snd==='piano'?'Piano':'Guitar'}</b><span>Practice sound</span></button></div>
   <div className="sec"><div><div className="eye">Your workspace</div><h2>Explore Fretboard Lab</h2><div className="mu">Build confidence across the whole neck.</div></div></div>
   <div className="wgrid">${cards.map(([k,im])=>{const h=HERO[k];return html`<button key=${k} className=${'wc '+im} aria-label=${h[2]} onClick=${()=>go([k])}><div className="in"><div className="eye">${h[1]}</div><h3>${h[2]}</h3><p>${{scales:'Fretboard foundations',triads:'Chord shapes in motion',map:'Connect chords musically',games:'Train your ears and hands'}[k]}</p></div><span className="arr"><${Ico} n="arr"/></span></button>`})}</div>
-  <div className="routine"><div style=${{flex:1,minWidth:0}}><div className="eye">Your daily routine</div><h2>Make progress in 12 minutes.</h2><div className="mu" style=${{marginBottom:14}}>A focused warm-up, one skill and a little ear training, with a timer.</div><button className="cta" onClick=${startPlan}>Start today's plan <${Ico} n="go"/></button></div>
+  <div className="routine"><div style=${{flex:1,minWidth:0}}><div className="eye">Your daily routine</div><h2>Finish today's 3 missions.</h2><div className="mu" style=${{marginBottom:14}}>A warm-up, one skill and one ear or rhythm goal. Each ends when you hit it.</div><button className="cta" onClick=${startPlan}>Start missions <${Ico} n="go"/></button></div>
    <div className="ring" style=${{background:'conic-gradient(#e2484f '+rs.pct*3.6+'deg,#26334a 0)'}}><div><span><b>${rs.pct}%</b><span>of roadmap</span></span></div></div></div>
   <div className="sec"><div><div className="eye">Keep exploring</div><h2>Popular practice</h2></div><button className="link" onClick=${()=>go(['games'])}>See all →</button></div>
   <div className="strip">${[['ear','Ear training','Defend camp from wildlife',['games','ear']],['wave','Riff trainer','Licks and fills',['games','riff']],['plug','Play with guitar','Plug in and play',['games','mic']],['grid','Fretboard quiz','Name notes fast',['games','quiz']]].map(([ic,t,s,to])=>html`<button key=${t} className="tile" onClick=${()=>go(to)}><div className="pic"><${Ico} n=${ic}/></div><b>${t}</b><small>${s}</small></button>`)}</div>
@@ -2673,11 +2692,16 @@ function App(){
  const goTo=(t)=>{if(!t)return;setView(t[0]);if(t[1])setGs(t[1]);try{window.scrollTo(0,0)}catch(e){}};
  const chime=()=>{try{const c=ctx(),t=c.currentTime;[784,1047,1319].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.16);g.gain.exponentialRampToValueAtTime(.2,t+i*.16+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.16+.5);o.connect(g);g.connect(c.destination);o.start(t+i*.16);o.stop(t+i*.16+.55)})}catch(e){}};
  const finishSess=(s,earned)=>{setSess({...s,fin:true,earned});setView('road');try{window.scrollTo(0,0)}catch(e){}};
- const advance=(ok)=>{const s=sessRef.current;if(!s||s.fin)return;const earned=[...s.earned,ok?1:0];
-  if(s.i+1<s.bl.length){const nb=s.bl[s.i+1];setSess({...s,i:s.i+1,earned,end:Date.now()+nb.min*60000,paused:false});goTo(nb.to)}else finishSess(s,earned)};
- const startSess=()=>{const bl=todayBlocks();setSess({bl,i:0,end:Date.now()+bl[0].min*60000,paused:false,left:0,earned:[]});goTo(bl[0].to)};
- const pauseSess=()=>{const s=sessRef.current;if(!s)return;setSess(s.paused?{...s,paused:false,end:Date.now()+s.left}:{...s,paused:true,left:s.end-Date.now()})};
- useEffect(()=>{if(!sess||sess.fin||sess.paused)return;const id=setInterval(()=>{const s=sessRef.current;if(!s||s.fin||s.paused)return;setTk(x=>x+1);if(s.end-Date.now()<=0){chime();advance(true)}},250);return()=>clearInterval(id)},[sess&&sess.i,sess&&sess.paused,sess&&sess.fin]);
+ const moveOn=()=>{const s=sessRef.current;if(!s||s.fin)return;
+  if(s.i+1<s.bl.length){const nb=s.bl[s.i+1];setSess({...s,i:s.i+1,prog:0,cel:false});goTo(nb.to)}else finishSess(s,s.earned)};
+ const skipM=()=>{const s=sessRef.current;if(!s||s.fin)return;const earned=[...s.earned];earned[s.i]=0;sessRef.current={...s,earned};moveOn()};
+ const doneM=()=>{const s=sessRef.current;if(!s||s.fin||s.cel)return;const m=s.bl[s.i],earned=[...s.earned];earned[s.i]=1;
+  if(m.tick){try{const d=JSON.parse(localStorage.getItem('fl-road')||'{}');d[m.tick]=true;localStorage.setItem('fl-road',JSON.stringify(d))}catch(e){}}
+  misBump();chime();const ns={...s,earned,prog:m.n||1,cel:true};sessRef.current=ns;setSess(ns)};
+ const startSess=()=>{const bl=todayMissions();setSess({bl,i:0,prog:0,cel:false,earned:bl.map(()=>0)});goTo(bl[0].to)};
+ useEffect(()=>{MLIS=(t,d)=>{const s=sessRef.current;if(!s||s.fin||s.cel)return;const m=s.bl[s.i];if(m.manual||m.ev!==t||(m.f&&!m.f(d)))return;
+  const p=m.st?(d.ok?s.prog+1:0):s.prog+1;if(p>=m.n){const e=[...s.earned];e[s.i]=1;if(m.tick){try{const o=JSON.parse(localStorage.getItem('fl-road')||'{}');o[m.tick]=true;localStorage.setItem('fl-road',JSON.stringify(o))}catch(x){}}misBump();chime();const ns={...s,earned:e,prog:m.n,cel:true};sessRef.current=ns;setSess(ns)}
+  else{const ns={...s,prog:p};sessRef.current=ns;setSess(ns)}};return()=>{MLIS=null}},[]);
 
  const [sel,setSel]=useState({i:0,minor:false});
  const setSndTo=(n)=>{setSnd(n);try{localStorage.setItem('fl-snd',n)}catch(e){}};
@@ -2685,18 +2709,18 @@ function App(){
  return html`<div><${VolBar} snd=${snd} toggleSnd=${()=>setSndTo(snd==='piano'?'guitar':'piano')}/>
 
   ${view==='home'?html`<${HomeScreen} go=${goTo} sel=${sel} setSel=${setSel} snd=${snd} toggleSnd=${()=>setSndTo(snd==='piano'?'guitar':'piano')} startPlan=${startSess}/>`
-   :view==='road'?html`<div><${Hdr} title="Progress" sub="Your roadmap and today's plan"/>${html`<${Roadmap} go=${(v,s2)=>goTo([v,s2])} sess=${sess} onStart=${startSess} onClose=${()=>setSess(null)}/>`}</div>`
+   :view==='road'?html`<div><${Hdr} title="Progress" sub="Your missions and roadmap"/>${html`<${Roadmap} go=${(v,s2)=>goTo([v,s2])} sess=${sess} onStart=${startSess} onClose=${()=>setSess(null)}/>`}</div>`
    :html`<div><button className="back" onClick=${()=>goTo(['home'])}><${Ico} n="back"/> Explore</button>
     <div className=${'hero '+HERO[view][0]}><div className="in"><div className="eye">${HERO[view][1]}</div><h2>${HERO[view][2]}</h2><p>${HERO[view][3]}</p></div></div>
     ${view==='scales'?html`<${Scales} sel=${sel} setSel=${setSel}/>`:view==='triads'?html`<${Triads} sel=${sel} setSel=${setSel}/>`:view==='map'?html`<${ChordMap} sel=${sel} setSel=${setSel}/>`:html`<${GamesHub} sel=${sel} setSel=${setSel} sub=${gs} setSub=${setGs}/>`}</div>`}
-  ${sess&&!sess.fin&&html`<div style=${{height:150}}></div>
-  <div className="tbar" style=${{position:'fixed',left:10,right:10,bottom:(view==='home'||view==='road')?'calc(88px + env(safe-area-inset-bottom,0px))':'calc(10px + env(safe-area-inset-bottom,0px))',zIndex:55,background:'rgba(14,22,38,.96)',border:'1px solid #34d399',borderRadius:20,boxShadow:'0 14px 34px rgba(0,0,0,.5)',padding:'10px 14px'}}>
-   <div style=${{height:6,background:'#232c38',borderRadius:4,overflow:'hidden',marginBottom:8}}><div style=${{width:(100-(sess.paused?sess.left:Math.max(0,sess.end-Date.now()))/(sess.bl[sess.i].min*600))+'%',height:'100%',background:'#34d399'}}></div></div>
-   <div className="row" style=${{alignItems:'center',justifyContent:'space-between',margin:0}}>
-    <div style=${{flex:1,minWidth:150}}><div className="mu">Block ${sess.i+1}/${sess.bl.length}${sess.paused?' · paused':''}</div><div style=${{fontWeight:600}}>${sess.bl[sess.i].label}</div></div>
-    <span className="big" style=${{fontSize:30,color:'#34d399'}}>${mmss(sess.paused?sess.left:sess.end-Date.now())}</span></div>
-   <div className="row" style=${{marginBottom:0}}>${Bx(false,()=>goTo(sess.bl[sess.i].to),'Open tool')}${Bx(false,pauseSess,sess.paused?'Resume':'Pause')}${Bx(false,()=>advance(false),'Skip')}${Bx(false,()=>finishSess(sess,sess.earned),'End')}</div>
-  </div>`}
+  ${sess&&!sess.fin&&(()=>{const m=sess.bl[sess.i],pc=Math.min(100,100*sess.prog/(m.n||1)),cel=sess.cel,last=sess.i+1>=sess.bl.length;return html`<div><div style=${{height:190}}></div>
+  <div className="tbar" style=${{position:'fixed',left:10,right:10,bottom:(view==='home'||view==='road')?'calc(88px + env(safe-area-inset-bottom,0px))':'calc(10px + env(safe-area-inset-bottom,0px))',zIndex:55,background:cel?'rgba(10,38,28,.97)':'rgba(14,22,38,.96)',border:'1px solid '+(cel?'#fbbf24':'#34d399'),borderRadius:20,boxShadow:'0 14px 34px rgba(0,0,0,.5)',padding:'10px 14px'}}>
+   <div className="mu">Mission ${sess.i+1} of ${sess.bl.length}</div>
+   <div style=${{fontWeight:700,margin:'2px 0 8px'}}>${cel?'🎉 Mission complete! ':'🎯 '}${m.t}</div>
+   ${!m.manual&&html`<div style=${{display:'flex',alignItems:'center',gap:10}}><div style=${{flex:1,height:12,background:'#232c38',borderRadius:8,overflow:'hidden'}}><div style=${{width:pc+'%',height:'100%',background:cel?'#fbbf24':'#34d399',transition:'width .3s'}}></div></div><span className="big" style=${{fontSize:22,color:cel?'#fbbf24':'#34d399',minWidth:56,textAlign:'right'}}>${sess.prog}/${m.n}</span></div>`}
+   ${!cel&&html`<div className="mu" style=${{marginTop:6,fontSize:13}}>${m.tip}</div>`}
+   <div className="row" style=${{marginBottom:0}}>${cel?Bx(false,moveOn,last?'🏆 Finish':'Next mission →','go'):html`${Bx(false,()=>goTo(m.to),'Open tool')}${m.manual&&Bx(false,doneM,'✓ I did it','go')}${Bx(false,skipM,'Skip')}${Bx(false,()=>finishSess(sess,sess.earned),'End')}`}</div>
+  </div></div>`})()}
   ${(view==='home'||view==='road')&&html`<${BottomNav} tab=${view==='home'?'home':'progress'} go=${goTo}/>`}
  </div>`;
 }
