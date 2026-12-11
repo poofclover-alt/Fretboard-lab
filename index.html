@@ -1820,9 +1820,9 @@ const STAGES=[
 ];
 
 const MIS={
- qn:{k:'qn',t:'Name the note: get 10 in a row',n:10,st:1,ev:'qz',f:d=>d.type==='name',to:['games','quiz'],tick:'n1',tip:'Fretboard quiz, "Name the note". One miss starts you back at 0.'},
- qi:{k:'qi',t:'Name the interval: get 5 in a row',n:5,st:1,ev:'qz',f:d=>d.type==='int',to:['games','quiz'],tip:'Fretboard quiz, "Name the interval". One miss starts you back at 0.'},
- qf:{k:'qf',t:'Find every note on the neck: 3 rounds',n:3,ev:'find',to:['games','quiz'],tip:'Fretboard quiz, "Find all on the neck". Tap every spot of the note.'},
+ qn:{k:'qn',t:'Name the note: get 10 in a row',n:10,st:1,ev:'qz',f:d=>d.type==='name',qm:'name',to:['games','quiz'],tick:'n1',tip:'Fretboard quiz, "Name the note". One miss starts you back at 0.'},
+ qi:{k:'qi',t:'Name the interval: get 5 in a row',n:5,st:1,ev:'qz',f:d=>d.type==='int',qm:'int',to:['games','quiz'],tip:'Fretboard quiz, "Name the interval". One miss starts you back at 0.'},
+ qf:{k:'qf',t:'Find every note on the neck: 3 rounds',n:3,ev:'find',qm:'find',to:['games','quiz'],tip:'Fretboard quiz, "Find all on the neck". Tap every spot of the note.'},
  ad:{k:'ad',t:'Ear Adventure: beat 2 levels',n:2,ev:'quest',f:d=>d.win,to:['games','ear'],tip:'Pick any open level on the map and win it.'},
  a3:{k:'a3',t:'Ear Adventure: win a level with 3 stars',n:1,ev:'quest',f:d=>d.win&&d.stars>=3,to:['games','ear'],tip:'Lose 1 heart or fewer.'},
  ed:{k:'ed',t:'Ear training: get 6 in a row',n:6,st:1,ev:'ear',to:['games','ear'],tip:'Free practice in the Ear training tab. One miss starts you back at 0.'},
@@ -1847,7 +1847,7 @@ function Roadmap({go,sess,onStart,onClose}){
  const cnt=(st)=>st.steps.filter(x=>done[x[0]]).length;
  const cur=STAGES.filter(x=>x.id!=='ear').find(x=>cnt(x)<x.steps.length);
  const next=cur&&cur.steps.find(x=>!done[x[0]]);
- const openB=(t,label)=>t?Bx(false,()=>go(t[0],t[1]),label||'Open','go'):null;
+ const openB=(t,label,m)=>t?Bx(false,()=>go(t[0],t[1],m),label||'Open','go'):null;
  const blocks=sess?sess.bl:todayMissions(),ms=misStats(),stk=misStreak(ms);
  return html`<div>
   <div className="card"><h2>Your roadmap</h2>
@@ -1856,7 +1856,7 @@ function Roadmap({go,sess,onStart,onClose}){
   </div>
   <div className="card"><h2>Today's missions</h2>
    <div className="mu">Three goals you can finish. Each one ends the moment you reach it. ${ms.total} completed so far${stk>1?' · '+stk+' day streak 🔥':''}.</div>
-   ${blocks.map((bk,i)=>{const dn=sess&&sess.earned&&sess.earned[i]>0,cu=sess&&!sess.fin&&sess.i===i;return html`<div key=${i} className="row" style=${{justifyContent:'space-between',alignItems:'center'}}><div style=${{flex:1,minWidth:180}}>${cu?'▶ ':dn?'✅ ':'🎯 '}<b>${bk.t}</b></div>${!sess||sess.fin?openB(bk.to):null}</div>`})}
+   ${blocks.map((bk,i)=>{const dn=sess&&sess.earned&&sess.earned[i]>0,cu=sess&&!sess.fin&&sess.i===i;return html`<div key=${i} className="row" style=${{justifyContent:'space-between',alignItems:'center'}}><div style=${{flex:1,minWidth:180}}>${cu?'▶ ':dn?'✅ ':'🎯 '}<b>${bk.t}</b></div>${!sess||sess.fin?openB(bk.to,null,bk):null}</div>`})}
    ${!sess&&html`<div className="row">${Bx(false,onStart,'▶ Start missions','go')}</div>`}
    ${sess&&!sess.fin&&html`<div className="mu" style=${{marginTop:6}}>Mission in progress. Your progress bar is at the bottom of the screen.</div>`}
    ${sess&&sess.fin&&html`<div style=${{marginTop:10,padding:12,border:'2px solid #34d399',borderRadius:12}}>
@@ -1875,7 +1875,7 @@ function Roadmap({go,sess,onStart,onClose}){
  </div>`}
 
 /* ---------- fretboard quiz (tap) ---------- */
-function FretQuiz({sel}){
+function FretQuiz({sel,want}){
  const [qt,setQt]=useState('name'),[q,setQ]=useState(null),[score,setScore]=useState({ok:0,miss:0}),[flash,setFlash]=useState(null);
  const majPc=MAJ[sel.i],root=sel.minor?mod(majPc+9):majPc,nm=(pc)=>(sel.i>=7?FL:SH)[mod(pc)];
  const ivs=SCALES.find(x=>x.id===(sel.minor?'minor':'major')).iv.filter(x=>x);
@@ -1890,7 +1890,7 @@ function FretQuiz({sel}){
   else{pc=rnd(12);label='every '+nm(pc)}
   setQ({type:'find',pc,label,found:[],done:false});
  };
- useEffect(()=>{newQ('name')},[]);
+ useEffect(()=>{newQ(want&&want.m?want.m:'name');if(want&&want.m)setQt(want.m)},[want&&want.n]);
  const total=q&&q.type==='find'?[0,1,2,3,4,5].reduce((a,s)=>a+Array.from({length:13},(_,f)=>f).filter(f=>mod(OPEN[s]+f)===q.pc).length,0):0;
  const answer=(pc)=>{
   if(!q||q.fb)return;const ok=q.type==='int'?pc===q.d:pc===mod(OPEN[q.s]+q.f);
@@ -2616,10 +2616,10 @@ function EarHub({sel}){
   ${body}
  </div>`}
 
-function GamesHub({sel,setSel,sub,setSub}){
+function GamesHub({sel,setSel,sub,setSub,want}){
  return html`<div>
   <div className="row" style=${{padding:'8px 0'}}>${Bx(sub==='quiz',()=>setSub('quiz'),'Fretboard quiz')}${Bx(sub==='mic',()=>setSub('mic'),'Play with guitar')}${Bx(sub==='rm',()=>setSub('rm'),'Rhythm + melody')}${Bx(sub==='riff',()=>setSub('riff'),'Riff trainer')}${Bx(sub==='ear',()=>setSub('ear'),'Ear training')}</div>
-  ${sub==='quiz'?html`<${FretQuiz} sel=${sel}/>`:sub==='mic'?html`<${Games} sel=${sel}/>`:sub==='rm'?html`<${Boundary}><${RhythmMelody} sel=${sel} setSel=${setSel}/><//>`:sub==='riff'?html`<${Boundary}><${RiffTrainer}/><//>`:html`<${Boundary}><${EarHub} sel=${sel}/><//>`}
+  ${sub==='quiz'?html`<${FretQuiz} sel=${sel} want=${want}/>`:sub==='mic'?html`<${Games} sel=${sel}/>`:sub==='rm'?html`<${Boundary}><${RhythmMelody} sel=${sel} setSel=${setSel}/><//>`:sub==='riff'?html`<${Boundary}><${RiffTrainer}/><//>`:html`<${Boundary}><${EarHub} sel=${sel}/><//>`}
  </div>`}
 /* ---------- app shell: home, learn, profile, bottom nav ---------- */
 const IC={
@@ -2689,16 +2689,17 @@ function BottomNav({tab,go}){
 function App(){
  const [view,setView]=useState('home'),[gs,setGs]=useState('quiz');
  const [sess,setSess]=useState(null),[,setTk]=useState(0),sessRef=React.useRef(null);sessRef.current=sess;
- const goTo=(t)=>{if(!t)return;setView(t[0]);if(t[1])setGs(t[1]);try{window.scrollTo(0,0)}catch(e){}};
+ const [qzw,setQzw]=useState(null);
+ const goTo=(t,m)=>{if(!t)return;if(m&&m.qm)setQzw({m:m.qm,n:Date.now()});setView(t[0]);if(t[1])setGs(t[1]);try{window.scrollTo(0,0)}catch(e){}};
  const chime=()=>{try{const c=ctx(),t=c.currentTime;[784,1047,1319].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.16);g.gain.exponentialRampToValueAtTime(.2,t+i*.16+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.16+.5);o.connect(g);g.connect(c.destination);o.start(t+i*.16);o.stop(t+i*.16+.55)})}catch(e){}};
  const finishSess=(s,earned)=>{setSess({...s,fin:true,earned});setView('road');try{window.scrollTo(0,0)}catch(e){}};
  const moveOn=()=>{const s=sessRef.current;if(!s||s.fin)return;
-  if(s.i+1<s.bl.length){const nb=s.bl[s.i+1];setSess({...s,i:s.i+1,prog:0,cel:false});goTo(nb.to)}else finishSess(s,s.earned)};
+  if(s.i+1<s.bl.length){const nb=s.bl[s.i+1];setSess({...s,i:s.i+1,prog:0,cel:false});goTo(nb.to,nb)}else finishSess(s,s.earned)};
  const skipM=()=>{const s=sessRef.current;if(!s||s.fin)return;const earned=[...s.earned];earned[s.i]=0;sessRef.current={...s,earned};moveOn()};
  const doneM=()=>{const s=sessRef.current;if(!s||s.fin||s.cel)return;const m=s.bl[s.i],earned=[...s.earned];earned[s.i]=1;
   if(m.tick){try{const d=JSON.parse(localStorage.getItem('fl-road')||'{}');d[m.tick]=true;localStorage.setItem('fl-road',JSON.stringify(d))}catch(e){}}
   misBump();chime();const ns={...s,earned,prog:m.n||1,cel:true};sessRef.current=ns;setSess(ns)};
- const startSess=()=>{const bl=todayMissions();setSess({bl,i:0,prog:0,cel:false,earned:bl.map(()=>0)});goTo(bl[0].to)};
+ const startSess=()=>{const bl=todayMissions();setSess({bl,i:0,prog:0,cel:false,earned:bl.map(()=>0)});goTo(bl[0].to,bl[0])};
  useEffect(()=>{MLIS=(t,d)=>{const s=sessRef.current;if(!s||s.fin||s.cel)return;const m=s.bl[s.i];if(m.manual||m.ev!==t||(m.f&&!m.f(d)))return;
   const p=m.st?(d.ok?s.prog+1:0):s.prog+1;if(p>=m.n){const e=[...s.earned];e[s.i]=1;if(m.tick){try{const o=JSON.parse(localStorage.getItem('fl-road')||'{}');o[m.tick]=true;localStorage.setItem('fl-road',JSON.stringify(o))}catch(x){}}misBump();chime();const ns={...s,earned:e,prog:m.n,cel:true};sessRef.current=ns;setSess(ns)}
   else{const ns={...s,prog:p};sessRef.current=ns;setSess(ns)}};return()=>{MLIS=null}},[]);
@@ -2709,17 +2710,17 @@ function App(){
  return html`<div><${VolBar} snd=${snd} toggleSnd=${()=>setSndTo(snd==='piano'?'guitar':'piano')}/>
 
   ${view==='home'?html`<${HomeScreen} go=${goTo} sel=${sel} setSel=${setSel} snd=${snd} toggleSnd=${()=>setSndTo(snd==='piano'?'guitar':'piano')} startPlan=${startSess}/>`
-   :view==='road'?html`<div><${Hdr} title="Progress" sub="Your missions and roadmap"/>${html`<${Roadmap} go=${(v,s2)=>goTo([v,s2])} sess=${sess} onStart=${startSess} onClose=${()=>setSess(null)}/>`}</div>`
+   :view==='road'?html`<div><${Hdr} title="Progress" sub="Your missions and roadmap"/>${html`<${Roadmap} go=${(v,s2,m)=>goTo([v,s2],m)} sess=${sess} onStart=${startSess} onClose=${()=>setSess(null)}/>`}</div>`
    :html`<div><button className="back" onClick=${()=>goTo(['home'])}><${Ico} n="back"/> Explore</button>
     <div className=${'hero '+HERO[view][0]}><div className="in"><div className="eye">${HERO[view][1]}</div><h2>${HERO[view][2]}</h2><p>${HERO[view][3]}</p></div></div>
-    ${view==='scales'?html`<${Scales} sel=${sel} setSel=${setSel}/>`:view==='triads'?html`<${Triads} sel=${sel} setSel=${setSel}/>`:view==='map'?html`<${ChordMap} sel=${sel} setSel=${setSel}/>`:html`<${GamesHub} sel=${sel} setSel=${setSel} sub=${gs} setSub=${setGs}/>`}</div>`}
+    ${view==='scales'?html`<${Scales} sel=${sel} setSel=${setSel}/>`:view==='triads'?html`<${Triads} sel=${sel} setSel=${setSel}/>`:view==='map'?html`<${ChordMap} sel=${sel} setSel=${setSel}/>`:html`<${GamesHub} sel=${sel} setSel=${setSel} sub=${gs} setSub=${setGs} want=${qzw}/>`}</div>`}
   ${sess&&!sess.fin&&(()=>{const m=sess.bl[sess.i],pc=Math.min(100,100*sess.prog/(m.n||1)),cel=sess.cel,last=sess.i+1>=sess.bl.length;return html`<div><div style=${{height:190}}></div>
   <div className="tbar" style=${{position:'fixed',left:10,right:10,bottom:(view==='home'||view==='road')?'calc(88px + env(safe-area-inset-bottom,0px))':'calc(10px + env(safe-area-inset-bottom,0px))',zIndex:55,background:cel?'rgba(10,38,28,.97)':'rgba(14,22,38,.96)',border:'1px solid '+(cel?'#fbbf24':'#34d399'),borderRadius:20,boxShadow:'0 14px 34px rgba(0,0,0,.5)',padding:'10px 14px'}}>
    <div className="mu">Mission ${sess.i+1} of ${sess.bl.length}</div>
    <div style=${{fontWeight:700,margin:'2px 0 8px'}}>${cel?'🎉 Mission complete! ':'🎯 '}${m.t}</div>
    ${!m.manual&&html`<div style=${{display:'flex',alignItems:'center',gap:10}}><div style=${{flex:1,height:12,background:'#232c38',borderRadius:8,overflow:'hidden'}}><div style=${{width:pc+'%',height:'100%',background:cel?'#fbbf24':'#34d399',transition:'width .3s'}}></div></div><span className="big" style=${{fontSize:22,color:cel?'#fbbf24':'#34d399',minWidth:56,textAlign:'right'}}>${sess.prog}/${m.n}</span></div>`}
    ${!cel&&html`<div className="mu" style=${{marginTop:6,fontSize:13}}>${m.tip}</div>`}
-   <div className="row" style=${{marginBottom:0}}>${cel?Bx(false,moveOn,last?'🏆 Finish':'Next mission →','go'):html`${Bx(false,()=>goTo(m.to),'Open tool')}${m.manual&&Bx(false,doneM,'✓ I did it','go')}${Bx(false,skipM,'Skip')}${Bx(false,()=>finishSess(sess,sess.earned),'End')}`}</div>
+   <div className="row" style=${{marginBottom:0}}>${cel?Bx(false,moveOn,last?'🏆 Finish':'Next mission →','go'):html`${Bx(false,()=>goTo(m.to,m),'Open tool')}${m.manual&&Bx(false,doneM,'✓ I did it','go')}${Bx(false,skipM,'Skip')}${Bx(false,()=>finishSess(sess,sess.earned),'End')}`}</div>
   </div></div>`})()}
   ${(view==='home'||view==='road')&&html`<${BottomNav} tab=${view==='home'?'home':'progress'} go=${goTo}/>`}
  </div>`;
