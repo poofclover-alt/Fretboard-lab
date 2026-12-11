@@ -952,7 +952,7 @@ function micErr(e){const n=e&&e.name;
  if(location.protocol==='file:')return 'Browsers often block the microphone on a saved file. Open the app from an https:// web address instead.';
  return 'The microphone was blocked. If this page is open inside another app (like Claude), open it in Chrome or Safari from its own web address instead. In Chrome: tap the lock icon, then Permissions, Microphone, Allow, and reload. Still blocked? Android Settings, Apps, Chrome, Permissions, Microphone. iPhone: Settings, Safari, Microphone.'}
 function useMic(){
- const [on,setOn]=useState(false),[err,setErr]=useState(''),[heard,setHeard]=useState(null),[lvl,setLvl]=useState(0),[devs,setDevs]=useState([]),R=React.useRef({}),GEN=React.useRef(0);
+ const [on,setOn]=useState(false),[err,setErr]=useState(''),[heard,setHeard]=useState(null),[lvl,setLvl]=useState(0),[devs,setDevs]=useState([]),R=React.useRef({}),GEN=React.useRef(0),ON=React.useRef(null);
  const [dev,setDevS]=useState(()=>{try{return localStorage.getItem('fl-dev')||''}catch(e){return''}});
  const [boost,setBoostS]=useState(()=>{try{return +localStorage.getItem('fl-boost')||1}catch(e){return 1}});
  const setBoost=(v)=>{setBoostS(v);try{localStorage.setItem('fl-boost',String(v))}catch(e){}if(R.current.gain)R.current.gain.gain.value=v};
@@ -968,7 +968,7 @@ function useMic(){
   const buf=new Float32Array(4096);let last=-1,cnt=0,fr=0,fired=false,prev=0,since=99;
   const loop=()=>{an.getFloatTimeDomainData(buf);
    let en=0;for(let i=3584;i<4096;i++)en+=buf[i]*buf[i];const rn=Math.sqrt(en/512);since++;
-   if(rn>.012&&rn>prev*1.7&&since>6){since=0;last=-1;cnt=0;fired=false}
+   if(rn>.012&&rn>prev*1.7&&since>6){since=0;last=-1;cnt=0;fired=false;if(ON.current)ON.current(performance.now())}
    prev=rn;
    const f=detect(buf,c.sampleRate);let pc=-1,m=0;
    if(++fr%3===0){let e=0;for(let i=3072;i<4096;i++)e+=buf[i]*buf[i];setLvl(Math.min(1,Math.sqrt(e/1024)*6))}
@@ -981,7 +981,7 @@ function useMic(){
  }catch(e){killSt();if(my!==GEN.current)return;setErr(micErr(e))}};
  const pickDev=(id)=>{setDevS(id);try{localStorage.setItem('fl-dev',id)}catch(e){}if(on)start(id)};
  useEffect(()=>()=>stop(),[]);
- return {on,err,heard,start,stop,lvl,devs,dev,pickDev,boost,setBoost}}
+ return {on,err,heard,start,stop,lvl,devs,dev,pickDev,boost,setBoost,onset:ON}}
 const pn=(pc)=>SH[pc]===FL[pc]?SH[pc]:SH[pc]+'/'+FL[pc];
 const Bx=(on,fn,t,c,dis)=>html`<button key=${typeof t==="string"?t:null} className=${'b'+(on?' on':'')+(c?' '+c:'')} disabled=${!!dis} onClick=${fn}>${t}</button>`;
 const GW=48,GX0=44,GY0=40,gfx=(f)=>f===0?22:GX0+(f-.5)*GW,gsy=(r)=>GY0+r*30;
@@ -1316,6 +1316,106 @@ function RhythmMelody({sel,setSel}){
   <div className="card"><h2>Your shape</h2>
    <${Neck} max=${14}>${dots}${rings}<//>
    <div className="mu">The 3 notes of the chord are on the top three strings. Orange = root, blue = 3rd, green = 5th. Gold dashed rings are the melody notes. Tap "Hear this bar" to listen first.</div>
+  </div>
+ </div>`}
+
+/* ---------- Beat trainer (6/8 and friends) ---------- */
+const mkP=(a)=>a.split('');
+const BT_SIG=[
+ {id:'68',n:'6/8',cells:6,grp:3,per:3,acc:[0,3],lab:['1','2','3','4','5','6'],bpm:60,unit:'dotted-quarter beat',
+  info:'Two big beats, each split into three: ONE-two-three FOUR-five-six.',
+  pats:[['Two big beats','D..D..'],['Add the pickups','D.DD.D'],['Rolling','D.DUDU'],['All six','DUDUDU']]},
+ {id:'128',n:'12/8',cells:12,grp:3,per:3,acc:[0,3,6,9],lab:['1','2','3','4','5','6','7','8','9','10','11','12'],bpm:50,unit:'dotted-quarter beat',
+  info:'Four big beats, each split into three. A slow, rolling worship feel.',
+  pats:[['Four big beats','D..D..D..D..'],['Rocking','D.DD.DD.DD.D'],['Rolling','D.DUDUD.DUDU']]},
+ {id:'44',n:'4/4',cells:8,grp:2,per:2,acc:[0,2,4,6],lab:['1','&','2','&','3','&','4','&'],bpm:70,unit:'quarter-note beat',
+  info:'Four beats, each split in two: 1 & 2 & 3 & 4 &.',
+  pats:[['Quarters','D.D.D.D.'],['Folk strum','D.DU.UDU'],['Eighths','DUDUDUDU'],['Off-beats','.U.U.U.U']]},
+ {id:'34',n:'3/4',cells:6,grp:2,per:2,acc:[0,2,4],lab:['1','&','2','&','3','&'],bpm:70,unit:'quarter-note beat',
+  info:'Three beats, each split in two. Same 6 slots as 6/8, but the big beats fall differently.',
+  pats:[['Waltz','D.D.D.'],['Waltz plus','D.DUDU'],['Eighths','DUDUDU']]}];
+const BARS=4;
+function BeatTrainer(){
+ const mic=useMic();
+ const [sid,setSid]=useState('68'),[pi,setPi]=useState(0),[bpm,setBpm]=useState(60),[hide,setHide]=useState(false),[run,setRun]=useState(false);
+ const [nudge,setNudge]=useState(()=>{try{return +localStorage.getItem('fl-nudge')||0}catch(e){return 0}});
+ const [pos,setPos]=useState({k:-99}),[res,setRes]=useState({}),[ex,setEx]=useState({}),[sum,setSum]=useState(null),[combo,setCombo]=useState(0);
+ const [done,setDone]=useState(()=>{try{return JSON.parse(localStorage.getItem('fl-beat')||'{}')}catch(e){return{}}});
+ const sig=BT_SIG.find(x=>x.id===sid),pat=mkP(sig.pats[Math.min(pi,sig.pats.length-1)][1]),N=sig.cells;
+ const R=useRef({}),NJ=useRef(nudge);NJ.current=nudge;
+ const eSec=60/bpm/sig.per;
+ const pickSig=(id)=>{const g=BT_SIG.find(x=>x.id===id);setSid(id);setPi(0);setBpm(g.bpm);setSum(null);setPos({k:-99})};
+ const click=(t,lv)=>{const c=ctx(),o=c.createOscillator(),g=c.createGain();o.frequency.value=lv===2?1700:lv===1?1150:700;g.gain.setValueAtTime(.0001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(lv===2?.5:lv===1?.35:.16,c.currentTime+t+.003);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+.06);o.connect(g);g.connect(MO(c));o.start(c.currentTime+t);o.stop(c.currentTime+t+.07)};
+ const lvOf=(j)=>sig.acc.includes(j)?2:(j%sig.grp===0?1:0);
+ const strum=(t,d)=>{const ns=d==='U'?[67,64,59]:[52,59,64,67];ns.forEach((m,i)=>pluck(m,t+i*.012,.9,d==='U'?.16:.24))};
+ const hear=(withPat)=>{hush();const c=ctx();try{c.resume()}catch(e){}for(let k=0;k<N*2;k++){const j=k%N,t=.08+k*eSec;click(t,lvOf(j));if(withPat&&pat[j]!=='.')strum(t,pat[j])}};
+ const stop=()=>{const r=R.current;clearInterval(r.sch);clearInterval(r.tick);setRun(false)};
+ const finish=()=>{const r=R.current;clearInterval(r.sch);clearInterval(r.tick);
+  const tg=r.targets,hits=tg.filter(k=>r.res[k]&&r.res[k].t==='hit'),offs=hits.map(k=>r.res[k].off),avg=offs.length?offs.reduce((a,b)=>a+b,0)/offs.length:0,extras=Object.keys(r.ex).length;
+  const acc=tg.length?Math.round(100*hits.length/tg.length):0,pass=acc>=80&&extras<=2;
+  setSum({hits:hits.length,total:tg.length,acc,avg:Math.round(avg),extras,pass,best:r.best});
+  if(pass){const d={...done,[sid+':'+pi]:1};setDone(d);try{localStorage.setItem('fl-beat',JSON.stringify(d))}catch(e){}}
+  setRun(false)};
+ const inp=(tp)=>{const r=R.current;if(!r.on)return;if(tp-r.lastP<70)return;r.lastP=tp;const c=ctx();
+  const at=r.base.audio+(tp-r.base.perf)/1000-(c.outputLatency||c.baseLatency||0)-NJ.current/1000,kf=(at-r.startA)/r.eSec,kn=Math.round(kf),off=(kf-kn)*r.eSec*1000;
+  if(kn<r.N||kn>=r.total)return;
+  const win=Math.min(130,r.eSec*400);
+  if(r.tset.has(kn)&&!r.res[kn]&&Math.abs(off)<=win){r.res[kn]={t:'hit',off};r.combo++;r.best=Math.max(r.best,r.combo);setCombo(r.combo);MEV('beat',{});setRes({...r.res})}
+  else if(!r.tset.has(kn)||Math.abs(off)>win){r.ex[kn]=off;r.combo=0;setCombo(0);setEx({...r.ex})}};
+ useEffect(()=>{window.__BT={inp,R};return()=>{window.__BT=null}});
+ useEffect(()=>{mic.onset.current=run?(tp)=>inp(tp):null;return()=>{mic.onset.current=null}},[run]);
+ useEffect(()=>{if(!run)return;const kd=(e)=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)inp(performance.now())}};window.addEventListener('keydown',kd);return()=>window.removeEventListener('keydown',kd)},[run]);
+ const start=()=>{hush();const c=ctx();try{c.resume()}catch(e){}
+  const tset=new Set(),targets=[];for(let b=0;b<BARS;b++)pat.forEach((p,j)=>{if(p!=='.'){const k=N*(b+1)+j;tset.add(k);targets.push(k)}});
+  const r=R.current={on:true,N,eSec,total:N*(BARS+1),startA:c.currentTime+.2,base:{perf:performance.now(),audio:c.currentTime},res:{},ex:{},tset,targets,lastP:-1e9,combo:0,best:0,nk:0};
+  setRes({});setEx({});setSum(null);setCombo(0);setPos({k:-1});setRun(true);
+  r.sch=setInterval(()=>{while(r.nk<r.total&&r.startA+r.nk*r.eSec<c.currentTime+.25){const k=r.nk,j=k%N,bar=Math.floor(k/N)-1,t=r.startA+k*r.eSec-c.currentTime;
+    if(!(hide&&bar>=2))click(Math.max(0,t),lvOf(j));r.nk++}},25);
+  r.tick=setInterval(()=>{const lat=c.outputLatency||c.baseLatency||0,kf=(c.currentTime-lat-r.startA)/r.eSec,win=Math.min(130,r.eSec*400);
+   let ch=false;targets.forEach(k=>{if(!r.res[k]&&(kf-k)*r.eSec*1000>win+30){r.res[k]={t:'miss'};r.combo=0;ch=true}});
+   if(ch){setRes({...r.res});setCombo(0)}
+   setPos(p=>{const k=Math.floor(kf);return p.k===k?p:{k}});
+   if(kf>=r.total-0.3){setPos({k:-99});finish()}},30)};
+ useEffect(()=>()=>{const r=R.current;clearInterval(r.sch);clearInterval(r.tick);if(r)r.on=false},[]);
+ useEffect(()=>{if(!run&&R.current)R.current.on=false},[run]);
+ const bar=pos.k>=0?Math.floor(pos.k/N)-1:-1,cell=pos.k>=0?pos.k%N:-1,cnt=run&&bar<0;
+ const showBar=Math.max(bar,0);
+ const cellS=(on,bg,bc)=>({display:'flex',alignItems:'center',justifyContent:'center',minHeight:40,borderRadius:8,fontWeight:800,fontSize:N>8?13:16,borderWidth:1,borderStyle:'solid',borderColor:bc||(on?'#fbbf24':'#26334d'),background:bg||(on?'#2a2410':'#101a2c'),color:'#e6edf3'});
+ const cols='46px repeat('+N+',1fr)';
+ const gap=(j)=>({marginLeft:j>0&&j%sig.grp===0?(N>8?3:8):0});
+ const arrow=(p)=>p==='D'?'↓':p==='U'?'↑':'';
+ const sess=(k)=>N*(showBar+1)+k;
+ const tgtCount=pat.filter(p=>p!=='.').length;
+ const col=(j)=>sig.acc.includes(j)?'#fbbf24':'#9fb0c9';
+ return html`<div>
+  <${MicCard} mic=${mic}/>
+  <div className="card"><h2>Beat trainer</h2>
+   <div className="mu">Keep time with the click and play only the arrows. Tap the big button, press Space, or strum with guitar input on. Use headphones so the mic does not hear the click.</div>
+   <div className="row"><span className="mu">Feel</span>${BT_SIG.map(g=>Bx(sid===g.id,()=>{if(!run)pickSig(g.id)},g.n))}</div>
+   <div className="mu"><b>${sig.n}.</b> ${sig.info}</div>
+   <div className="row"><span className="mu">Pattern</span>${sig.pats.map((p,i)=>Bx(pi===i,()=>{if(!run){setPi(i);setSum(null)}},(done[sid+':'+i]?'✓ ':'')+(i+1)+'. '+p[0]))}</div>
+   <div className="row"><span className="mu">Speed</span><button className="b" onClick=${()=>!run&&setBpm(Math.max(40,bpm-5))}>−5</button><span className="big" style=${{minWidth:48,textAlign:'center'}}>${bpm}</span><button className="b" onClick=${()=>!run&&setBpm(Math.min(110,bpm+5))}>+5</button><span className="mu">${sig.unit}s per minute</span></div>
+   <div className="row">${Bx(hide,()=>!run&&setHide(!hide),hide?'✓ Click fades out in bars 3–4':'Click fades out in bars 3–4')}</div>
+  </div>
+  <div className="card">
+   <div className="row" style=${{marginTop:0}}>${Bx(run,()=>run?stop():start(),run?'■ Stop':'▶ Start',run?'stop':'go')}${Bx(false,()=>!run&&hear(false),'🔊 Hear the click')}${Bx(false,()=>!run&&hear(true),'🎸 Hear the pattern')}</div>
+   <div className="big" style=${{margin:'8px 0'}}>${cnt?'Count-in… ':run?'Bar '+(showBar+1)+' of '+BARS+' ':'Ready '}<span className="mu">${run&&!cnt&&combo>1?combo+' in a row 🔥':''}</span></div>
+   <div style=${{display:'grid',gridTemplateColumns:cols,gap:3,alignItems:'center'}}>
+    <div></div>${sig.lab.map((l,j)=>html`<div key=${'h'+j} className="mu" style=${Object.assign({textAlign:'center',fontWeight:sig.acc.includes(j)?900:400,color:col(j)},gap(j))}>${l}</div>`)}
+    <div className="mu">Play</div>${pat.map((p,j)=>html`<div key=${'p'+j} style=${Object.assign(cellS(run&&cell===j,p==='.'?'#0d1520':'#2a2410',run&&cell===j?'#fbbf24':p==='.'?'#1c2840':'#8a6d1c'),gap(j),{color:'#fde68a',fontSize:20})}>${arrow(p)}</div>`)}
+    <div className="mu">You</div>${pat.map((p,j)=>{const k=sess(j),r=run&&bar>=0?res[k]:null,e=run&&bar>=0&&ex[k]!==undefined;let bg='#0d1520',bc='#1c2840',tx='';
+     if(r&&r.t==='hit'){bg='#12351f';bc='#34d399';tx=(r.off>=0?'+':'')+Math.round(r.off)}else if(r&&r.t==='miss'){bg='#3a1620';bc='#f87171';tx='miss'}else if(e){bg='#3a2a12';bc='#fb923c';tx='×'}
+     return html`<div key=${'y'+j} style=${Object.assign(cellS(false,bg,bc),gap(j),{fontSize:12,color:r&&r.t==='hit'?'#86efac':'#fca5a5'})}>${tx}</div>`})}
+   </div>
+   <div className="mu" style=${{marginTop:6}}>Green numbers show how many milliseconds you were early (−) or late (+). Gold numbers are the big beats.</div>
+   <button className="b go" style=${{width:'100%',minHeight:72,fontSize:20,marginTop:10,touchAction:'manipulation'}} onPointerDown=${(e)=>{e.preventDefault();if(run)inp(performance.now())}} aria-label="Tap on the beat">${run?'TAP  (or Space, or strum)':'Press Start, then tap here'}</button>
+   <div className="row"><span className="mu">Sync nudge</span><button className="b" onClick=${()=>{const v=nudge-10;setNudge(v);try{localStorage.setItem('fl-nudge',String(v))}catch(e){}}}>−10</button><span className="big" style=${{minWidth:64,textAlign:'center'}}>${nudge} ms</span><button className="b" onClick=${()=>{const v=nudge+10;setNudge(v);try{localStorage.setItem('fl-nudge',String(v))}catch(e){}}}>+10</button></div>
+   <div className="mu">If you always show as early or late by the same amount, even when it feels right, nudge until your average is near 0. Phones and interfaces add a small delay.</div>
+   ${sum&&html`<div style=${{marginTop:10,padding:12,border:'2px solid '+(sum.pass?'#34d399':'#fbbf24'),borderRadius:12}}>
+     <div className="big" style=${{fontSize:22}}>${sum.pass?'✅ Pattern cleared!':'Nice try'}</div>
+     <div>${sum.hits} of ${sum.total} on the beat (${sum.acc}%) · ${sum.extras} extra · best streak ${sum.best}</div>
+     <div className="mu">${sum.hits?(Math.abs(sum.avg)<=12?'Right on the click, on average.':sum.avg<0?'You tend to rush by about '+Math.abs(sum.avg)+' ms. Relax and wait for the click.':'You tend to drag by about '+sum.avg+' ms. Think a touch earlier.'):'Try again and tap with each ↓ or ↑.'}</div>
+     <div className="mu">${sum.pass?'':'Get 80% with no more than 2 extra to clear it.'}</div></div>`}
   </div>
  </div>`}
 
@@ -1830,6 +1930,7 @@ const MIS={
  ad:{k:'ad',t:'Ear Adventure: beat 2 levels',n:2,ev:'quest',f:d=>d.win,to:['games','ear'],tip:'Pick any open level on the map and win it.'},
  a3:{k:'a3',t:'Ear Adventure: win a level with 3 stars',n:1,ev:'quest',f:d=>d.win&&d.stars>=3,to:['games','ear'],tip:'Lose 1 heart or fewer.'},
  ed:{k:'ed',t:'Ear training: get 6 in a row',n:6,st:1,ev:'ear',to:['games','ear'],tip:'Free practice in the Ear training tab. One miss starts you back at 0.'},
+ bt:{k:'bt',t:'Beat trainer: hit 12 beats on time',n:12,ev:'beat',to:['games','beat'],tip:'Pick 6/8, press Start and tap or strum on each arrow.'},
  rm:{k:'rm',t:'Rhythm + melody: hit 9 melody notes',n:9,ev:'rm',to:['games','rm'],tip:'Turn on guitar input, then play the gold notes on their beat.'}};
 const todayMissions=()=>{let done={};try{done=JSON.parse(localStorage.getItem('fl-road')||'{}')}catch(e){}
  const day=Math.floor(Date.now()/864e5),cur=STAGES.filter(x=>x.id!=='ear').find(x=>x.steps.some(y=>!done[y[0]])),step=cur&&cur.steps.find(y=>!done[y[0]]);
@@ -1838,7 +1939,7 @@ const todayMissions=()=>{let done={};try{done=JSON.parse(localStorage.getItem('f
  else if(step[0]==='n1')focus=MIS.qn;
  else if(step[0][0]==='e')focus=MIS.ad;
  else focus={k:'step',t:step[1],manual:1,tick:step[0],to:step[2],tip:'Do it, then tap "I did it" when it feels easy.'};
- const warms=[MIS.qn,MIS.qi,MIS.qf].filter(m=>m.k!==focus.k),third=[MIS.ad,MIS.ed,MIS.rm,MIS.a3].filter(m=>m.k!==focus.k);
+ const warms=[MIS.qn,MIS.qi,MIS.qf].filter(m=>m.k!==focus.k),third=[MIS.bt,MIS.ad,MIS.ed,MIS.rm,MIS.a3].filter(m=>m.k!==focus.k);
  return [warms[day%warms.length],focus,third[day%third.length]]};
 const misStats=()=>{let o={total:0,days:[]};try{o={...o,...JSON.parse(localStorage.getItem('fl-mis')||'{}')}}catch(e){}return o};
 const misDay=(t)=>new Date(t).toISOString().slice(0,10);
@@ -2622,8 +2723,8 @@ function EarHub({sel}){
 
 function GamesHub({sel,setSel,sub,setSub,want}){
  return html`<div>
-  <div className="row" style=${{padding:'8px 0'}}>${Bx(sub==='quiz',()=>setSub('quiz'),'Fretboard quiz')}${Bx(sub==='mic',()=>setSub('mic'),'Play with guitar')}${Bx(sub==='rm',()=>setSub('rm'),'Rhythm + melody')}${Bx(sub==='riff',()=>setSub('riff'),'Riff trainer')}${Bx(sub==='ear',()=>setSub('ear'),'Ear training')}</div>
-  ${sub==='quiz'?html`<${FretQuiz} sel=${sel} want=${want}/>`:sub==='mic'?html`<${Games} sel=${sel}/>`:sub==='rm'?html`<${Boundary}><${RhythmMelody} sel=${sel} setSel=${setSel}/><//>`:sub==='riff'?html`<${Boundary}><${RiffTrainer}/><//>`:html`<${Boundary}><${EarHub} sel=${sel}/><//>`}
+  <div className="row" style=${{padding:'8px 0'}}>${Bx(sub==='quiz',()=>setSub('quiz'),'Fretboard quiz')}${Bx(sub==='mic',()=>setSub('mic'),'Play with guitar')}${Bx(sub==='rm',()=>setSub('rm'),'Rhythm + melody')}${Bx(sub==='beat',()=>setSub('beat'),'Beat trainer')}${Bx(sub==='riff',()=>setSub('riff'),'Riff trainer')}${Bx(sub==='ear',()=>setSub('ear'),'Ear training')}</div>
+  ${sub==='quiz'?html`<${FretQuiz} sel=${sel} want=${want}/>`:sub==='mic'?html`<${Games} sel=${sel}/>`:sub==='rm'?html`<${Boundary}><${RhythmMelody} sel=${sel} setSel=${setSel}/><//>`:sub==='beat'?html`<${Boundary}><${BeatTrainer}/><//>`:sub==='riff'?html`<${Boundary}><${RiffTrainer}/><//>`:html`<${Boundary}><${EarHub} sel=${sel}/><//>`}
  </div>`}
 /* ---------- app shell: home, learn, profile, bottom nav ---------- */
 const IC={
@@ -2650,6 +2751,7 @@ const DEST=[
  {k:'games',s:'mic',t:'Play with guitar',w:'microphone input falling notes arpeggio band speed find'},
  {k:'games',s:'riff',t:'Riff trainer',w:'riff lick fills worship listen repeat audio melody'},
  {k:'games',s:'rm',t:'Rhythm + melody',w:'rhythm melody strum chord triad fill worship only guitarist double stops top strings band bass drums'},
+ {k:'games',s:'beat',t:'Beat trainer',w:'rhythm beat timing 6/8 12/8 3/4 4/4 strum tempo metronome click count time signature compound'},
  {k:'games',s:'ear',t:'Ear training',w:'ear pacific coast orca modes rocky mountains bighorn intervals modes dorian mixolydian tritone adventure beaver king canadian levels map chapters degrees intervals chords key stars'},
  {k:'road',t:"Today's plan",w:'roadmap timer daily routine progress steps'}];
 const roadStats=()=>{let d={};try{d=JSON.parse(localStorage.getItem('fl-road')||'{}')}catch(e){}const all=STAGES.flatMap(s=>s.steps);const n=all.filter(x=>d[x[0]]).length;return{n,total:all.length,pct:all.length?Math.round(100*n/all.length):0}};
