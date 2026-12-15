@@ -235,6 +235,15 @@ input[type=range]::-webkit-slider-thumb{background:var(--brass);border:3px solid
 .mtag{flex:none;padding:4px 9px;border-radius:12px;background:rgba(255,176,32,.1);color:var(--amber);font:600 11.5px var(--nf)}
 .topbar{margin:0 auto}.voldrawer{max-width:900px;margin:10px auto 0}.cta{white-space:nowrap}
 @media(max-width:380px){.ring{width:74px;height:74px}.ring>div{width:56px;height:56px}.ring b{font-size:15px}.ring span{font-size:10px}.routine{padding:16px;gap:12px}.routine h2{font-size:22px}.cta{padding:13px 18px;font-size:16px}.hdr h1{font-size:25px}}
+
+.kchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ta,.ti{width:100%;box-sizing:border-box;background:#101829;border:1px solid var(--line);border-radius:16px;color:var(--tx);font:500 17px/1.5 var(--nf);padding:12px;margin-top:6px}
+.ta{min-height:84px;resize:vertical}.ta:focus,.ti:focus{outline:2px solid var(--brass);border-color:transparent}
+.ti{font-family:var(--nf)}
+.xout{font:700 24px/1.6 var(--nf);color:var(--brass);white-space:pre-wrap;word-break:break-word;margin-top:4px}
+.chbig{font:800 84px/1.1 var(--nf);color:var(--brass);margin:10px 0 2px;letter-spacing:-1px;min-height:92px;word-break:break-word}
+.chg{font:700 20px var(--hf);color:var(--tx);min-height:28px}.chg.now{color:var(--amber)}
+.dots{display:flex;justify-content:center;gap:10px;margin-top:12px}.dot{width:16px;height:16px;border-radius:8px;background:#2A3652}.dot.on{background:var(--brass);box-shadow:0 0 0 4px rgba(212,175,55,.2)}
 </style></head>
 <body><div id="root"></div>
 <script>/**
@@ -580,13 +589,41 @@ const hush=(tag)=>{try{if(!AC)return;const n=AC.currentTime;VOX=VOX.filter(v=>v.
 const solo=(tag,fn)=>{hush(tag);VTAG=tag;try{return fn()}finally{VTAG=null}};
 const tap=(m)=>solo('n'+m,()=>pluck(m));
 function pluck(m,t=0,dur=1.4,vol=.25){return SOUND==='piano'?piano(m,t,Math.max(dur,1.3),vol):guitarPluck(m,t,dur,vol)}
-function guitarPluck(m,t=0,dur=1.4,vol=.25,gl){
+function guitarPluckOld(m,t=0,dur=1.4,vol=.25,gl){
  const c=ctx(),T=c.currentTime+t,f=mf(m),g=c.createGain(),lp=c.createBiquadFilter(),pk=c.createBiquadFilter(),ws=c.createWaveShaper(),pre=c.createGain();ws.curve=DC;ws.oversample='2x';pre.gain.value=2.2;pk.type='peaking';pk.frequency.value=2800;pk.gain.value=5;pk.Q.value=1;
  lp.type='lowpass';lp.frequency.setValueAtTime(7000,T);lp.frequency.exponentialRampToValueAtTime(1600,T+dur);
  g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(vol*.7,T+.004);g.gain.exponentialRampToValueAtTime(vol*.35,T+.18);g.gain.exponentialRampToValueAtTime(.001,T+dur);
  [['sawtooth',.997,.5],['sawtooth',1.003,.5],['triangle',1,.4]].forEach(([ty,r,a])=>{const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=f*r;if(gl){o.frequency.setValueAtTime(f*r,T+gl.at);o.frequency.linearRampToValueAtTime(mf(gl.to)*r,T+gl.at+gl.len)}og.gain.value=a;o.connect(og);og.connect(pre);o.start(T);o.stop(T+dur+.05)});
  pre.connect(ws);ws.connect(pk);pk.connect(lp);lp.connect(g);g.connect(vout(c,T+dur+.1));
 }
+
+/* ---- plucked-string guitar (Karplus-Strong), cached per note ---- */
+const KSC={};
+function ksBuf(c,m){
+ const sr=c.sampleRate,key=m+'|'+sr;if(KSC[key])return KSC[key];
+ const f=mf(m),t60=m<48?4.2:m<60?3.4:m<72?2.6:1.9,secs=Math.min(3.2,t60*.8),N=Math.floor(sr*secs),D=sr/f-.5;
+ let L=Math.floor(D),d=D-L;if(d<.2){L-=1;d+=1}L=Math.max(2,L);
+ const C=(1-d)/(1+d),buf=new Float32Array(L),out=new Float32Array(N);
+ let sd=(m*7919+13)>>>0;const rn=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/2147483648-1};
+ let lp=0;for(let i=0;i<L;i++){lp+=.5*(rn()-lp);buf[i]=lp}
+ const pp=Math.max(1,Math.round(L*.16)),tmp=Float32Array.from(buf);for(let i=0;i<L;i++)buf[i]=tmp[i]-tmp[(i+pp)%L];
+ const dec=Math.pow(.001,1/(t60*f));let p=0,xp=0,yp=0;
+ for(let n=0;n<N;n++){const cur=buf[p],nx=buf[(p+1)%L],sm=.5*(cur+nx)*dec,y=C*(sm-yp)+xp;xp=sm;yp=y;buf[p]=y;out[n]=cur;p=(p+1)%L}
+ let pk=0;for(let n=0;n<N;n++){const a=Math.abs(out[n]);if(a>pk)pk=a}const k=pk?.9/pk:1;for(let n=0;n<N;n++)out[n]*=k;
+ const fe=Math.floor(sr*.25);for(let n=0;n<fe;n++)out[N-1-n]*=n/fe;
+ const ab=c.createBuffer(1,N,sr);ab.copyToChannel(out,0);KSC[key]=ab;return ab}
+function guitarPluck(m,t=0,dur=1.4,vol=.25,gl){
+ if(gl)return guitarPluckOld(m,t,dur,vol,gl);
+ const c=ctx(),T=c.currentTime+t,src=c.createBufferSource(),g=c.createGain(),b1=c.createBiquadFilter(),b2=c.createBiquadFilter(),hs=c.createBiquadFilter();
+ src.buffer=ksBuf(c,m);
+ b1.type='peaking';b1.frequency.value=105;b1.gain.value=4;b1.Q.value=1.1;
+ b2.type='peaking';b2.frequency.value=2400;b2.gain.value=2.5;b2.Q.value=.9;
+ hs.type='highshelf';hs.frequency.value=5200;hs.gain.value=-5;
+ const ring=Math.max(dur,.6);
+ g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(vol*1.5,T+.002);g.gain.setValueAtTime(vol*1.5,T+ring*.55);g.gain.exponentialRampToValueAtTime(.0008,T+ring+.3);
+ src.connect(b1);b1.connect(b2);b2.connect(hs);hs.connect(g);g.connect(vout(c,T+ring+.4));
+ src.start(T);src.stop(T+ring+.45)}
+const strumChord=(ns,t=0,vol=.2,dir='D',dur=2)=>{const a=dir==='U'?[...ns].reverse():ns;a.forEach((m,i)=>pluck(m,t+i*.016,dur,vol))};
 
 /* ---------- circle of fifths ---------- */
 const P=(r,a)=>{const t=a*Math.PI/180;return[180+r*Math.cos(t),180+r*Math.sin(t)]};
@@ -1433,6 +1470,7 @@ function BeatTrainer(){
   const tg=r.targets,hits=tg.filter(k=>r.res[k]&&r.res[k].t==='hit'),offs=hits.map(k=>r.res[k].off),avg=offs.length?offs.reduce((a,b)=>a+b,0)/offs.length:0,extras=Object.keys(r.ex).length;
   const acc=tg.length?Math.round(100*hits.length/tg.length):0,pass=acc>=80&&extras<=2;
   setSum({hits:hits.length,total:tg.length,acc,avg:Math.round(avg),extras,pass,best:r.best});
+  if(hits.length>0){const sd=Math.sqrt(offs.reduce((a,b)=>a+(b-avg)*(b-avg),0)/offs.length);const lg=LJ('fl-tlog',[]);lg.push({t:Date.now(),s:sid,a:Math.round(avg),sd:Math.round(sd),h:hits.length,n:tg.length,x:extras});LS('fl-tlog',lg.slice(-200))}
   if(pass){const d={...done,[sid+':'+pi]:1};setDone(d);try{localStorage.setItem('fl-beat',JSON.stringify(d))}catch(e){}}
   setRun(false)};
  const inp=(tp)=>{const r=R.current;if(!r.on)return;if(tp-r.lastP<70)return;r.lastP=tp;const c=ctx();
@@ -2044,7 +2082,7 @@ function Roadmap({go,sess,onStart,onClose}){
    ${!sess&&html`<div className="row">${Bx(false,onStart,'▶ Start missions','go')}</div>`}
    ${sess&&!sess.fin&&html`<div className="mu" style=${{marginTop:6}}>Mission in progress. Your progress bar is at the bottom of the screen.</div>`}
    ${sess&&sess.fin&&html`<div style=${{marginTop:10,padding:12,border:'2px solid #34d399',borderRadius:12}}>
-     <div className="big" style=${{fontSize:22}}>${sess.earned.filter(Boolean).length===sess.bl.length?'All 3 missions complete!':sess.earned.filter(Boolean).length+' of '+sess.bl.length+' missions complete'}</div>
+     <div className="big" style=${{fontSize:22}}>${sess.earned.filter(Boolean).length===sess.bl.length?(sess.ten?'10-minute practice complete!':'All '+sess.bl.length+' missions complete!'):sess.earned.filter(Boolean).length+' of '+sess.bl.length+' missions complete'}</div>
      <div className="mu">${sess.earned.filter(Boolean).length===sess.bl.length?'Nice work. New missions tomorrow.':'Start again to finish the rest.'} Tick off any roadmap step below that now feels easy.</div>
      <div className="row">${Bx(false,onClose,'Done','go')}</div></div>`}
   </div>
@@ -2824,8 +2862,135 @@ function GamesHub({sel,setSel,sub,setSub,want}){
   ${sb==='quiz'?html`<${FretQuiz} sel=${sel} want=${want}/>`:sb.slice(0,2)==='m:'?html`<${Games} key=${sb} sel=${sel} g0=${sb.slice(2)}/>`:sb==='rm'?html`<${Boundary}><${RhythmMelody} sel=${sel} setSel=${setSel}/><//>`:sb==='beat'?html`<${Boundary}><${BeatTrainer}/><//>`:html`<${Boundary}><${RiffTrainer}/><//>`}
  </div>`}
 const Tile=({ic,t,d,tag,on})=>html`<button className="tile" onClick=${on}><div className="pic"><${Ico} n=${ic}/></div><b>${t}</b><small>${d}</small>${tag&&html`<span className=${'tg'+(/uitar/.test(tag)?' gt':'')}>${tag==='Guitar'?'Guitar':tag==='Tap'?'Tap':'Tap or guitar'}</span>`}</button>`;
+
+/* ================= chord helpers, transpose, setlist, timing, 10-minute ================= */
+const LJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},LS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const NS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],NF=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],FLATPC=[5,10,3,8,1,6];
+const KEYN=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const CHRE=/^([A-G][#b]?)((?:maj|min|dim|aug|sus|add|m|M|\d+|[#b+°()-])*)(?:\/([A-G][#b]?))?$/;
+const pcOf=(x)=>{let p=NS.indexOf(x[0]);if(x[1]==='#')p++;else if(x[1]==='b')p--;return mod(p)};
+const xChord=(ch,sem,fl)=>{const m=CHRE.exec(ch);if(!m)return null;const nm=(x)=>(fl?NF:NS)[mod(pcOf(x)+sem)];return nm(m[1])+m[2]+(m[3]?'/'+nm(m[3]):'')};
+const xLine=(txt,sem,fl)=>txt.replace(/[^\s|]+/g,(t)=>xChord(t,sem,fl)||t);
+const chordMidi=(sym)=>{const m=CHRE.exec(sym);if(!m)return null;let root=40+mod(pcOf(m[1])-4);const q=m[2],mn=/^(m(?!aj)|min)/.test(q),dm=/dim|°/.test(q),s2=/sus2/.test(q),s4=/sus/.test(q)&&!s2,ag=/aug|\+/.test(q);
+ const th=s2?2:s4?5:(mn||dm)?3:4,fi=dm?6:ag?8:7,sv=/maj7|M7/.test(q)?11:(/7|9/.test(q)&&!/add/.test(q)?10:null);
+ const ns=[root,root+fi,root+12,root+12+th,root+12+fi];if(sv!=null)ns[4]=root+12+sv;
+ if(m[3]){let b=40+mod(pcOf(m[3])-4);ns[0]=b}return ns};
+const keyFlat=(pc)=>FLATPC.includes(mod(pc));
+const BB={'44':4,'68':2,'34':3,'128':4},SIGN={'44':'4/4','68':'6/8','34':'3/4','128':'12/8'};
+const clk2=(t,lv)=>{const c=ctx(),T=c.currentTime+t,o=c.createOscillator(),g=c.createGain();o.frequency.value=lv===2?1700:lv===1?1150:700;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(lv===2?.4:.26,T+.003);g.gain.exponentialRampToValueAtTime(.0001,T+.06);o.connect(g);g.connect(MO(c));o.start(T);o.stop(T+.07)};
+const hearChords=(txt,gap)=>{hush('hx');const c=ctx();try{c.resume()}catch(e){}VTAG='hx';try{txt.split(/[\s|]+/).filter(Boolean).forEach((t,i)=>{const n=chordMidi(t);if(n)strumChord(n,.1+i*gap,.2,'D',gap+.8)})}finally{VTAG=null}};
+
+function Transpose({sel}){
+ const [from,setFrom]=useState(MAJ[sel.i]),[to,setTo]=useState(mod(MAJ[sel.i]+2)),[txt,setTxt]=useState('G D Em C');
+ const semi=mod(to-from),fl=keyFlat(to),out=xLine(txt,semi,fl);
+ const KC=(v,set)=>html`<div className="kchips">${KEYN.map((n,i)=>html`<button key=${i} className=${'b'+(v===i?' on':'')} aria-pressed=${v===i} onClick=${()=>set(i)}>${n}</button>`)}</div>`;
+ const shapes=[[7,'G'],[0,'C'],[2,'D'],[9,'A'],[4,'E']].map(([pc,nm])=>({pc,nm,capo:mod(to-pc)})).filter(o=>o.capo<=7).sort((a,b)=>a.capo-b.capo);
+ const bad=txt.split(/[\s|]+/).filter(t=>t&&!CHRE.test(t));
+ return html`<div className="shell"><${Hdr} title="Transpose and capo" sub="Change a song's key. Find the easiest capo."/>
+  <div className="card"><div className="eye">Song is written in</div>${KC(from,setFrom)}</div>
+  <div className="card"><div className="eye">You want to play it in</div>${KC(to,setTo)}
+   <div className="mu" style=${{marginTop:10}}>${semi===0?'Same key. Nothing changes.':'Up '+semi+' step'+(semi===1?'':'s')+' (or down '+(12-semi)+').'}</div></div>
+  <div className="card"><div className="eye">Your chords</div>
+   <textarea className="ta" aria-label="Chords to transpose" value=${txt} onInput=${(e)=>setTxt(e.target.value)} placeholder="G D Em C"></textarea>
+   ${bad.length>0&&html`<div className="mu" style=${{marginTop:6}}>Not read as chords, left as is: ${bad.slice(0,4).join(', ')}</div>`}
+   <div className="eye" style=${{marginTop:12}}>In ${KEYN[to]}</div>
+   <div className="xout" aria-live="polite">${out||' '}</div>
+   <div className="row" style=${{marginTop:10}}>${Bx(false,()=>hearChords(out,1.1),'Hear it','go')}${Bx(false,()=>{try{navigator.clipboard.writeText(out)}catch(e){}},'Copy')}</div></div>
+  <div className="card"><div className="eye">Or keep easy shapes with a capo</div>
+   <div className="mu" style=${{marginBottom:10}}>To sound in ${KEYN[to]}, play these shapes:</div>
+   ${shapes.map((o,i)=>html`<div key=${o.nm} className="mrow"><span className="mn">${o.capo}</span><div><b>${o.capo===0?'No capo':'Capo on fret '+o.capo}, ${o.nm} shapes</b><small>${xLine(txt,mod(o.pc-from),keyFlat(o.pc))}</small></div>${i===0&&html`<span className="mtag">Easiest</span>`}</div>`)}
+   <div className="mu">Fret numbers count from the nut. Higher capo means a brighter sound.</div></div></div>`}
+
+function SongDrill({song,onClose}){
+ const bb=BB[song.sig]||4,per=Math.max(1,Math.round(bb*(song.per==='h'?.5:song.per==='2'?2:1)));
+ const [semi,setSemi]=useState(0),[bpm,setBpm]=useState(song.bpm||70),[run,setRun]=useState(false),[hear,setHear]=useState(true),[pos,setPos]=useState({ci:-1,left:0,cnt:0,rd:0});
+ const R=useRef({}),B=useRef(bpm),H=useRef(hear);B.current=bpm;H.current=hear;
+ const src=useMemo(()=>song.chords.split(/[\s|]+/).filter(Boolean),[song.chords]);
+ const k0=src.length&&CHRE.test(src[0])?pcOf(src[0]):0,fl=semi?keyFlat(k0+semi):src.some(t=>/^[A-G]b/.test(t));
+ const chords=useMemo(()=>src.map(t=>semi?(xChord(t,semi,fl)||t):t),[src,semi,fl]);
+ const stop=()=>{const r=R.current;r.on=false;clearInterval(r.sch);hush('sd');setRun(false);
+  if(r.rounds>=1){const l=LJ('fl-setlog',{});l[song.id]=[...(l[song.id]||[]),{t:Date.now(),r:r.rounds}].slice(-60);LS('fl-setlog',l)}};
+ const start=()=>{if(!chords.length)return;const c=ctx();try{c.resume()}catch(e){}hush('sd');const r=R.current={on:true,n:c.currentTime+.2,k:-bb,rounds:0,sch:0};setRun(true);setPos({ci:-1,left:0,cnt:bb,rd:0});
+  const tick=()=>{while(r.on&&r.n<c.currentTime+.3){const k=r.k,T=r.n-c.currentTime,ms=Math.max(0,T*1000);
+    if(k<0){clk2(T,k===-bb?2:1);const cnt=-k;setTimeout(()=>{if(r.on)setPos({ci:-1,left:0,cnt,rd:0})},ms)}
+    else{const ci=Math.floor(k/per)%chords.length,bi=k%per,rd=Math.floor(k/(per*chords.length));clk2(T,k%bb===0?2:1);
+     if(bi===0&&H.current){const nt=chordMidi(chords[ci]);if(nt){VTAG='sd';try{strumChord(nt,T,.2,'D',2.2)}finally{VTAG=null}}}
+     if(bi===0&&ci===0)r.rounds=rd;
+     setTimeout(()=>{if(r.on)setPos({ci,left:per-bi,cnt:0,rd})},ms)}
+    r.n+=60/B.current;r.k++}};
+  tick();r.sch=setInterval(tick,40)};
+ useEffect(()=>()=>{const r=R.current;r.on=false;clearInterval(r.sch);hush('sd')},[]);
+ const chg=(f)=>{if(R.current.on)stop();f()};
+ const cur=pos.ci>=0?chords[pos.ci]:null,nxt=chords.length?chords[(pos.ci+1)%chords.length]:'';
+ return html`<div className="shell"><button className="back" onClick=${()=>{stop();onClose()}}><${Ico} n="back"/> Setlist</button>
+  <div className="card" style=${{textAlign:'center'}}><div className="eye">${song.title||'Song'} · ${SIGN[song.sig]} · ${bpm} BPM</div>
+   <div className="chbig" aria-live="polite">${cur||(run?'Get ready':'Ready')}</div>
+   <div className=${'chg'+(pos.left===1?' now':'')}>${cur?(pos.left===1?'Change now':'Changes in '+pos.left):run?'Count in: '+pos.cnt:'Press Start'}</div>
+   <div className="dots">${Array.from({length:per}).map((_,i)=>html`<span key=${i} className=${'dot'+(cur&&i===per-pos.left?' on':'')}></span>`)}</div>
+   <div className="mu" style=${{marginTop:8}}>${cur?'Next: ':'Starts on: '}<b style=${{color:'var(--tx)'}}>${cur?nxt:chords[0]}</b> ${run&&cur?' · Round '+(pos.rd+1):''}</div></div>
+  <div className="row" style=${{flexWrap:'wrap'}}>${chords.map((c,i)=>html`<span key=${i} className=${'chip'+(i===pos.ci?' on':'')} style=${{padding:'6px 12px',minWidth:0}}>${c}</span>`)}</div>
+  <div className="row">${run?Bx(false,stop,'Stop','go'):Bx(false,start,'Start','go')}${Bx(false,()=>setBpm(Math.max(40,bpm-4)),'Slower')}${Bx(false,()=>setBpm(Math.min(160,bpm+4)),'Faster')}</div>
+  <div className="row"><span className="mu">Key</span>${Bx(false,()=>chg(()=>setSemi(Math.max(-6,semi-1))),'−')}<b className="big" style=${{minWidth:46,textAlign:'center'}}>${semi>0?'+'+semi:semi}</b>${Bx(false,()=>chg(()=>setSemi(Math.min(6,semi+1))),'+')}${Bx(hear,()=>setHear(!hear),hear?'Hearing chords':'Click only')}</div>
+  <div className="mu">Change chords on the beat the counter says. Practicing at least one full round counts toward the song.</div></div>`}
+
+function SetList({sel,onBack}){
+ const [songs,setSongs]=useState(()=>LJ('fl-sets',[])),[ed,setEd]=useState(null),[drill,setDrill]=useState(null),[del,setDel]=useState(null);
+ const log=LJ('fl-setlog',{});
+ const save=(a)=>{setSongs(a);LS('fl-sets',a)};
+ if(drill)return html`<${SongDrill} song=${drill} onClose=${()=>setDrill(null)}/>`;
+ const mv=(i,d)=>{const a=[...songs],j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save(a)};
+ if(ed){const bad=ed.chords.split(/[\s|]+/).filter(t=>t&&!CHRE.test(t)),ok=ed.title.trim()&&ed.chords.trim()&&!bad.length;
+  const up=(o)=>setEd({...ed,...o});
+  return html`<div className="shell"><button className="back" onClick=${()=>setEd(null)}><${Ico} n="back"/> Setlist</button>
+   <div className="card"><div className="eye">${ed.id?'Edit song':'New song'}</div>
+    <label className="mu" htmlFor="st">Song name</label><input id="st" className="ti" value=${ed.title} onInput=${(e)=>up({title:e.target.value})} placeholder="Song name"/>
+    <label className="mu" htmlFor="sc" style=${{marginTop:10,display:'block'}}>Chords, in order (one per step)</label>
+    <textarea id="sc" className="ta" value=${ed.chords} onInput=${(e)=>up({chords:e.target.value})} placeholder="G D Em C"></textarea>
+    ${bad.length>0&&html`<div className="mu" style=${{color:'var(--bad)'}}>Not a chord: ${bad.slice(0,4).join(', ')}</div>`}
+    <div className="eye" style=${{marginTop:12}}>Time</div><div className="kchips">${Object.keys(SIGN).map(k=>Bx(ed.sig===k,()=>up({sig:k,bpm:k==='44'||k==='34'?72:k==='68'?60:50}),SIGN[k]))}</div>
+    <div className="eye" style=${{marginTop:12}}>Each chord lasts</div><div className="kchips">${[['h','Half bar'],['1','1 bar'],['2','2 bars']].map(([k,l])=>Bx(ed.per===k,()=>up({per:k}),l))}</div>
+    <div className="row" style=${{marginTop:12}}><span className="mu">Speed</span>${Bx(false,()=>up({bpm:Math.max(40,ed.bpm-4)}),'−')}<b className="big" style=${{minWidth:48,textAlign:'center'}}>${ed.bpm}</b>${Bx(false,()=>up({bpm:Math.min(160,ed.bpm+4)}),'+')}<span className="mu">BPM</span></div></div>
+   <div className="row">${Bx(false,()=>{if(!ok)return;const a=ed.id?songs.map(x=>x.id===ed.id?ed:x):[...songs,{...ed,id:'s'+Date.now()}];save(a);setEd(null)},'Save song','go',!ok)}${Bx(false,()=>setEd(null),'Cancel')}</div></div>`}
+ return html`<div className="shell"><button className="back" onClick=${onBack}><${Ico} n="back"/> Learn</button><${Hdr} title="Sunday setlist" sub="Your songs. Practice the chord changes with a click."/>
+  ${songs.length===0&&html`<div className="card"><div className="eye">Start here</div><div style=${{margin:'6px 0 12px'}}>Add the chords of a song you play. The app counts the changes with you.</div><div className="row">${Bx(false,()=>setEd({title:'',chords:'',sig:'44',per:'1',bpm:72}),'Add a song','go')}${Bx(false,()=>save([{id:'s'+Date.now(),title:'Example: slow 6/8',chords:'G D Em C',sig:'68',per:'1',bpm:60}]),'Add an example')}</div></div>`}
+  ${songs.map((x,i)=>{const n=(log[x.id]||[]).length;return html`<div key=${x.id} className="card" style=${{padding:14}}>
+   <div style=${{display:'flex',alignItems:'center',gap:10}}><span className="mn">${i+1}</span><div style=${{flex:1,minWidth:0}}><b style=${{fontFamily:'var(--hf)',fontSize:16}}>${x.title||'Untitled'}</b><div className="mu" style=${{fontSize:13,wordBreak:'break-word'}}>${x.chords} · ${SIGN[x.sig]} · ${x.bpm} BPM${n?' · practiced '+n+'×':''}</div></div></div>
+   <div className="row" style=${{marginTop:10,marginBottom:0,flexWrap:'wrap'}}>${Bx(false,()=>setDrill(x),'Practice','go')}${Bx(false,()=>setEd({...x}),'Edit')}${Bx(false,()=>mv(i,-1),'↑',null,i===0)}${Bx(false,()=>mv(i,1),'↓',null,i===songs.length-1)}${del===x.id?Bx(false,()=>{save(songs.filter(y=>y.id!==x.id));setDel(null)},'Sure? Delete'):Bx(false,()=>setDel(x.id),'Delete')}</div></div>`})}
+  ${songs.length>0&&html`<div className="row">${Bx(false,()=>setEd({title:'',chords:'',sig:'44',per:'1',bpm:72}),'+ Add a song')}</div>`}</div>`}
+
+function TimingCard(){
+ const log=useMemo(()=>LJ('fl-tlog',[]),[]);
+ if(!log.length)return html`<div className="card"><div className="eye">Timing trends</div><h3 style=${{margin:'4px 0 6px',fontFamily:'var(--hf)'}}>Do you rush or drag?</h3><div className="mu">Play the Beat trainer. Each try is saved here, so you can watch your timing get steadier.</div></div>`;
+ const last=log.slice(-20),W=340,H=160,pad=30,mx=60;
+ const X=(i)=>pad+(last.length<2?(W-2*pad)/2:i*(W-2*pad)/(last.length-1)),Y=(v)=>H/2-Math.max(-mx,Math.min(mx,v))/mx*(H/2-16);
+ const r5=log.slice(-5),avg=Math.round(r5.reduce((a,e)=>a+e.a,0)/r5.length),sd=Math.round(r5.reduce((a,e)=>a+e.sd,0)/r5.length);
+ const p5=log.slice(-10,-5),psd=p5.length?p5.reduce((a,e)=>a+e.sd,0)/p5.length:null;
+ const verdict=Math.abs(avg)<=15?'Right on the beat':avg>0?'You tend to drag by about '+avg+' ms':'You tend to rush by about '+(-avg)+' ms';
+ const steady=psd==null?'':sd<psd-3?'Getting steadier':sd>psd+3?'Slightly less steady lately':'Holding steady';
+ const week=log.filter(e=>Date.now()-e.t<6048e5).length;
+ const per=BT_SIG.map(g=>{const l=log.filter(e=>e.s===g.id);if(!l.length)return null;const q=l.slice(-5);return{n:g.n,c:l.length,a:Math.round(q.reduce((a,e)=>a+e.a,0)/q.length),acc:Math.round(q.reduce((a,e)=>a+100*e.h/Math.max(1,e.n),0)/q.length)}}).filter(Boolean);
+ return html`<div className="card"><div className="eye">Timing trends</div>
+  <h3 style=${{margin:'4px 0 2px',fontFamily:'var(--hf)',fontSize:20}}>${verdict}</h3><div className="mu">${steady||'Based on your last '+r5.length+' tries.'}</div>
+  <svg viewBox=${'0 0 '+W+' '+H} width="100%" role="img" aria-label=${'Timing of your last '+last.length+' tries. '+verdict+'.'} style=${{marginTop:10,display:'block'}}>
+   <rect x=${pad} y=${Y(15)} width=${W-2*pad} height=${Y(-15)-Y(15)} rx="6" fill="rgba(212,175,55,.10)"/>
+   <line x1=${pad} x2=${W-pad} y1=${Y(0)} y2=${Y(0)} stroke="#D4AF37" strokeDasharray="4 4" opacity=".7"/>
+   <line x1=${pad} x2=${W-pad} y1=${Y(40)} y2=${Y(40)} stroke="#2E3A56"/><line x1=${pad} x2=${W-pad} y1=${Y(-40)} y2=${Y(-40)} stroke="#2E3A56"/>
+   <text x="2" y=${Y(40)+4} fill="#9AA6BD" fontSize="10">Drag</text><text x="2" y=${Y(-40)+4} fill="#9AA6BD" fontSize="10">Rush</text><text x="2" y=${Y(0)+4} fill="#D4AF37" fontSize="10">0</text>
+   <polyline points=${last.map((e,i)=>X(i)+','+Y(e.a)).join(' ')} fill="none" stroke="#FFB020" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/>
+   ${last.map((e,i)=>html`<circle key=${i} cx=${X(i)} cy=${Y(e.a)} r=${i===last.length-1?5:3.2} fill=${i===last.length-1?'#FFB020':'#D4AF37'}/>`)}</svg>
+  <div className="mu" style=${{fontSize:12,marginBottom:10}}>Each dot is one try. The gold band is within 15 ms of the beat.</div>
+  <div className="stats"><div className="stat"><b>${avg>0?'+':''}${avg}</b><span>ms, last 5</span></div><div className="stat"><b>±${sd}</b><span>steadiness</span></div><div className="stat"><b>${week}</b><span>tries this week</span></div></div>
+  ${per.map(p=>html`<div key=${p.n} className="mrow" style=${{minHeight:52,marginBottom:8}}><span className="mn" style=${{width:'auto',padding:'0 10px',borderRadius:14,fontSize:14}}>${p.n}</span><div><b style=${{fontSize:14}}>${p.acc}% hits, ${Math.abs(p.a)<=15?'on the beat':p.a>0?'drag '+p.a+' ms':'rush '+(-p.a)+' ms'}</b><small>${p.c} tries</small></div></div>`)}</div>`}
+
+const tenBlocks=()=>{const sets=LJ('fl-sets',[]);return[
+ {t:'Warm-up: find notes on the neck',sec:120,to:['games','m:speed'],tip:'Play each note shown. Start on the low E and A strings.',tm:1},
+ {t:sets.length?'Chord changes ('+(sets[0].title||'your song')+')':'Chord changes: play along with the band',sec:180,to:sets.length?['sets']:['map'],tip:sets.length?'Press Practice on your song, then Start. Change on the beat the counter says.':'Build a progression and play along with the band.',tm:1},
+ {t:'Rhythm: 6/8 beat trainer',sec:180,to:['games','beat'],tip:'Strum the pattern with the click. Try hiding the click in bars 3 and 4.',tm:1},
+ {t:'Ear: name the interval',sec:120,to:['games','quiz'],qm:'int',tip:'Listen first, then pick the interval.',tm:1}]};
+const fmtT=(n)=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+
 function LearnScreen({go}){
- const L=[['scales','learn','Scales and CAGED','See every note and the five CAGED shapes','1. Start here'],['triads','grid','Triads','Three-note chord shapes up the neck','2. Then'],['map','prog','Chord Map','Build progressions and play along with a band','3. Then']];
+ const L=[['scales','learn','Scales and CAGED','See every note and the five CAGED shapes','1. Start here'],['triads','grid','Triads','Three-note chord shapes up the neck','2. Then'],['map','prog','Chord Map','Build progressions and play along with a band','3. Then'],['xpose','swap','Transpose and capo','Change a song\'s key and find the easiest capo',''],['sets','list','Sunday setlist','Save your songs and drill the chord changes','']];
  return html`<div className="shell"><${Hdr} title="Learn" sub="See it and understand it. No guitar input needed."/>
   <div className="pgrid">${L.map(([k,ic,t,d,tag])=>html`<${Tile} key=${k} ic=${ic} t=${t} d=${d} tag=${null} on=${()=>go([k])}/>`)}</div>
   <div className="mu">Suggested order: scales first, then triads, then the chord map. When you are ready to play, go to Practice.</div></div>`}
@@ -2835,6 +3000,9 @@ function PracticeScreen({go}){
    <div className="pgrid">${g.items.map(x=>html`<${Tile} key=${x.sub} ic=${x.ic} t=${x.t} d=${x.d} tag=${x.tag} on=${()=>go(['games',x.sub])}/>`)}</div></div>`)}</div>`}
 /* ---------- app shell: home, learn, profile, bottom nav ---------- */
 const IC={
+ swap:'<path d="M5 8h13l-3-3M19 16H6l3 3"/><circle class="a" cx="12" cy="12" r="1.3"/>',
+ list:'<path d="M9 7h10M9 12h10M9 17h10"/><circle class="a" cx="5" cy="7" r="1.3"/><circle class="a" cx="5" cy="12" r="1.3"/><circle class="a" cx="5" cy="17" r="1.3"/>',
+ timer:'<circle cx="12" cy="13" r="7.5"/><path d="M12 13V9M9.5 3.5h5"/><path class="a" d="M18.5 6.5l1.3-1.3"/>',
  home:'<path d="M4 17h16"/><path d="M7.5 17a4.5 4.5 0 0 1 9 0"/><path class="a" d="M12 6v2.5M5.6 9.6l1.8 1.5M18.4 9.6l-1.8 1.5"/>',
  learn:'<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 9.7h16M4 14.3h16M9.5 5v14M14.5 5v14" opacity=".55"/><circle class="a" cx="12" cy="12" r="1.7"/>',
  ear:'<path d="M5.5 10v4M14.5 8.5v7M18.5 10.5v3"/><path class="a" d="M9.5 6.5v11"/>',
@@ -2879,14 +3047,14 @@ const roadStats=()=>{let d={};try{d=JSON.parse(localStorage.getItem('fl-road')||
 const keyName=(sel)=>sel.minor?(sel.i>=7?FL:SH)[mod(MAJ[sel.i]+9)]+' minor':MAJN[sel.i]+' major';
 function Hdr({title,sub,onMenu}){return html`<div className="hdr"><div className="t"><h1>${title}</h1><div className="s">${sub}</div></div></div>`}
 const lastTitle=(to)=>{if(!to)return null;if(to[0]==='scales')return 'Scales and CAGED';if(to[0]==='triads')return 'Triads';if(to[0]==='map')return 'Chord Map';if(to[0]==='ear')return 'Ear training';if(to[0]==='games'){const f=pracFind(to[1]);return f?f.it.t:null}return null};
-function HomeScreen({go,sel,startPlan}){
+function HomeScreen({go,sel,startPlan,startTen}){
  const [qs,setQs]=useState('');const rs=roadStats(),ms=misStats(),stk=misStreak(ms);
  let last=null;try{last=JSON.parse(localStorage.getItem('fl-last')||'null')}catch(e){}
  const lt=last&&lastTitle(last.to);
  const hits=qs.trim()?DEST.filter(d=>(d.t+' '+d.w).toLowerCase().includes(qs.trim().toLowerCase())):[];
  return html`<div className="shell">
   <${Hdr} title="Welcome back, Poof" sub="Here is your plan for today"/>
-  <div className="routine"><div style=${{flex:1,minWidth:0}}><div className="eye">Today's missions</div><h2>Finish 3 missions.</h2><div className="mu" style=${{marginBottom:14}}>A warm-up, one skill and one ear or rhythm goal. Each ends when you hit it.</div><button className="cta" onClick=${startPlan}>Start missions <${Ico} n="go"/></button></div>
+  <div className="routine"><div style=${{flex:1,minWidth:0}}><div className="eye">Today's missions</div><h2>Finish 3 missions.</h2><div className="mu" style=${{marginBottom:14}}>A warm-up, one skill and one ear or rhythm goal. Each ends when you hit it.</div><div style=${{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center'}}><button className="cta" onClick=${startPlan}>Start missions <${Ico} n="go"/></button><button className="b" style=${{minHeight:50,padding:'0 16px'}} onClick=${startTen}><${Ico} n="timer"/> 10-minute practice</button></div></div>
    <div className="ring" style=${{background:'conic-gradient(#FFB020 0deg,#D4AF37 '+rs.pct*3.6+'deg,#2A3652 0)'}}><div><span><b>${rs.pct}%</b><span>of roadmap</span></span></div></div></div>
   <div className="sec" style=${{margin:'0 0 10px'}}><div className="eye">Your three missions</div></div>
   ${todayMissions().map((m,i)=>html`<div key=${i} className="mrow"><span className="mn">${i+1}</span><div><b>${m.t}</b><small>${m.manual?'Self-check, tap when done':'Goal: '+m.n}</small></div><span className="mtag">${['Warm-up','Your step','Goal'][i]}</span></div>`)}
@@ -2928,13 +3096,16 @@ function App(){
  const chime=()=>{try{const c=ctx(),t=c.currentTime;[784,1047,1319].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.16);g.gain.exponentialRampToValueAtTime(.2,t+i*.16+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.16+.5);o.connect(g);g.connect(c.destination);o.start(t+i*.16);o.stop(t+i*.16+.55)})}catch(e){}};
  const finishSess=(s,earned)=>{setSess({...s,fin:true,earned});setView('road');try{window.scrollTo(0,0)}catch(e){}};
  const moveOn=()=>{const s=sessRef.current;if(!s||s.fin)return;
-  if(s.i+1<s.bl.length){const nb=s.bl[s.i+1];setSess({...s,i:s.i+1,prog:0,cel:false});goTo(nb.to,nb)}else finishSess(s,s.earned)};
+  if(s.i+1<s.bl.length){const nb=s.bl[s.i+1];setSess({...s,i:s.i+1,prog:0,cel:false,end:nb.tm?Date.now()+nb.sec*1000:0});goTo(nb.to,nb)}else finishSess(s,s.earned)};
  const skipM=()=>{const s=sessRef.current;if(!s||s.fin)return;const earned=[...s.earned];earned[s.i]=0;sessRef.current={...s,earned};moveOn()};
  const doneM=()=>{const s=sessRef.current;if(!s||s.fin||s.cel)return;const m=s.bl[s.i],earned=[...s.earned];earned[s.i]=1;
   if(m.tick){try{const d=JSON.parse(localStorage.getItem('fl-road')||'{}');d[m.tick]=true;localStorage.setItem('fl-road',JSON.stringify(d))}catch(e){}}
   misBump();chime();const ns={...s,earned,prog:m.n||1,cel:true};sessRef.current=ns;setSess(ns)};
  const startSess=()=>{const bl=todayMissions();setSess({bl,i:0,prog:0,cel:false,earned:bl.map(()=>0)});goTo(bl[0].to,bl[0])};
- useEffect(()=>{MLIS=(t,d)=>{const s=sessRef.current;if(!s||s.fin||s.cel)return;const m=s.bl[s.i];if(m.manual||m.ev!==t||(m.f&&!m.f(d)))return;
+ const startTen=()=>{const bl=tenBlocks();setSess({bl,i:0,prog:0,cel:false,earned:bl.map(()=>0),ten:true,end:Date.now()+bl[0].sec*1000});goTo(bl[0].to,bl[0])};
+ const doneTimed=()=>{const s=sessRef.current;if(!s||s.fin||s.cel)return;const earned=[...s.earned];earned[s.i]=1;if(s.i+1>=s.bl.length)misBump();chime();const ns={...s,earned,cel:true};sessRef.current=ns;setSess(ns)};
+ useEffect(()=>{if(!sess||sess.fin||sess.cel||!sess.bl[sess.i].tm)return;const id=setInterval(()=>{const s=sessRef.current;if(!s||s.fin||s.cel||!s.bl[s.i].tm)return;if(Date.now()>=s.end)doneTimed();else setTk(x=>x+1)},500);return()=>clearInterval(id)},[sess&&sess.i,sess&&sess.cel,sess&&sess.fin]);
+ useEffect(()=>{MLIS=(t,d)=>{const s=sessRef.current;if(!s||s.fin||s.cel)return;const m=s.bl[s.i];if(m.manual||m.tm||m.ev!==t||(m.f&&!m.f(d)))return;
   const p=m.st?(d.ok?s.prog+1:0):s.prog+1;if(p>=m.n){const e=[...s.earned];e[s.i]=1;if(m.tick){try{const o=JSON.parse(localStorage.getItem('fl-road')||'{}');o[m.tick]=true;localStorage.setItem('fl-road',JSON.stringify(o))}catch(x){}}misBump();chime();const ns={...s,earned:e,prog:m.n,cel:true};sessRef.current=ns;setSess(ns)}
   else{const ns={...s,prog:p};sessRef.current=ns;setSess(ns)}};return()=>{MLIS=null}},[]);
 
@@ -2944,24 +3115,26 @@ function App(){
  useEffect(()=>{if(gmic.on&&!(view==='games'||view==='ear'))gmic.stop()},[view]);
  return html`<${MicCtx.Provider} value=${gmic}><div><${VolBar} snd=${snd} toggleSnd=${()=>setSndTo(snd==='piano'?'guitar':'piano')} sel=${sel} setSel=${setSel}/>
 
-  ${view==='home'?html`<${HomeScreen} go=${goTo} sel=${sel} startPlan=${startSess}/>`
+  ${view==='home'?html`<${HomeScreen} go=${goTo} sel=${sel} startPlan=${startSess} startTen=${startTen}/>`
    :view==='learn'?html`<${LearnScreen} go=${goTo}/>`
    :view==='practice'?html`<${PracticeScreen} go=${goTo}/>`
    :view==='ear'?html`<div className="shell"><${Hdr} title="Ear training" sub="Train your ears with the Adventure and free drills"/><${Boundary}><${EarHub} sel=${sel}/><//></div>`
-   :view==='road'?html`<div><${Hdr} title="Progress" sub="Your missions, roadmap and backup"/><${Roadmap} go=${(v,s2,m)=>goTo(s2?[v,s2]:[v],m)} sess=${sess} onStart=${startSess} onClose=${()=>setSess(null)}/><${BackupCard}/></div>`
+   :view==='road'?html`<div><${Hdr} title="Progress" sub="Your missions, roadmap and backup"/><${TimingCard}/><${Roadmap} go=${(v,s2,m)=>goTo(s2?[v,s2]:[v],m)} sess=${sess} onStart=${startSess} onClose=${()=>setSess(null)}/><${BackupCard}/></div>`
+   :view==='xpose'?html`<div><button className="back" onClick=${()=>goTo(['learn'])}><${Ico} n="back"/> Learn</button><${Transpose} sel=${sel}/></div>`
+   :view==='sets'?html`<div><${SetList} sel=${sel} onBack=${()=>goTo(['learn'])}/></div>`
    :html`<div><button className="back" onClick=${()=>goTo([view==='games'?'practice':'learn'])}><${Ico} n="back"/> ${view==='games'?'Practice':'Learn'}</button>
     ${view!=='games'&&html`<div className=${'hero '+HERO[view][0]}><div className="in"><div className="eye">${HERO[view][1]}</div><h2>${HERO[view][2]}</h2><p>${HERO[view][3]}</p></div></div>`}
     ${view==='scales'?html`<${Scales} sel=${sel} setSel=${setSel}/>`:view==='triads'?html`<${Triads} sel=${sel} setSel=${setSel}/>`:view==='map'?html`<${ChordMap} sel=${sel} setSel=${setSel}/>`:html`<${GamesHub} sel=${sel} setSel=${setSel} sub=${gs} setSub=${setGs} want=${qzw}/>`}</div>`}
-  ${sess&&!sess.fin&&(()=>{const m=sess.bl[sess.i],pc=Math.min(100,100*sess.prog/(m.n||1)),cel=sess.cel,last=sess.i+1>=sess.bl.length;return html`<div><div style=${{height:190}}></div>
+  ${sess&&!sess.fin&&(()=>{const m=sess.bl[sess.i],left=m.tm?Math.max(0,Math.ceil((sess.end-Date.now())/1000)):0,pc=m.tm?(sess.cel?100:Math.min(100,100*(1-left/m.sec))):Math.min(100,100*sess.prog/(m.n||1)),cel=sess.cel,last=sess.i+1>=sess.bl.length;return html`<div><div style=${{height:190}}></div>
   <div className="tbar" style=${{position:'fixed',left:10,right:10,bottom:'calc(88px + env(safe-area-inset-bottom,0px))',zIndex:55,background:cel?'rgba(40,30,8,.97)':'rgba(15,22,38,.97)',border:'1px solid '+(cel?'#FFB020':'#D4AF37'),borderRadius:24,boxShadow:'0 14px 34px rgba(0,0,0,.5)',padding:'10px 14px'}}>
-   <div className="mu">Mission ${sess.i+1} of ${sess.bl.length}</div>
-   <div style=${{fontWeight:700,margin:'2px 0 8px'}}>${cel?'Mission complete! ':''}${m.t}</div>
-   ${!m.manual&&html`<div style=${{display:'flex',alignItems:'center',gap:10}}><div style=${{flex:1,height:12,background:'#232c38',borderRadius:8,overflow:'hidden'}}><div style=${{width:pc+'%',height:'100%',background:cel?'#FFB020':'#D4AF37',transition:'width .3s'}}></div></div><span className="big" style=${{fontSize:22,color:cel?'#FFB020':'#D4AF37',minWidth:56,textAlign:'right'}}>${sess.prog}/${m.n}</span></div>`}
+   <div className="mu">${sess.ten?'10-minute practice, block ':'Mission '}${sess.i+1} of ${sess.bl.length}</div>
+   <div style=${{fontWeight:700,margin:'2px 0 8px'}}>${cel?(m.tm?'Block done! ':'Mission complete! '):''}${m.t}</div>
+   ${(!m.manual||m.tm)&&html`<div style=${{display:'flex',alignItems:'center',gap:10}}><div style=${{flex:1,height:12,background:'#232c38',borderRadius:8,overflow:'hidden'}}><div style=${{width:pc+'%',height:'100%',background:cel?'#FFB020':'#D4AF37',transition:'width .3s'}}></div></div><span className="big" style=${{fontSize:22,color:cel?'#FFB020':'#D4AF37',minWidth:56,textAlign:'right'}}>${m.tm?fmtT(left):sess.prog+'/'+m.n}</span></div>`}
    ${!cel&&html`<div className="mu" style=${{marginTop:6,fontSize:13}}>${m.tip}</div>`}
-   <div className="row" style=${{marginBottom:0}}>${cel?Bx(false,moveOn,last?'Finish':'Next mission →','go'):html`${Bx(false,()=>goTo(m.to,m),'Open tool')}${m.manual&&Bx(false,doneM,'✓ I did it','go')}${Bx(false,skipM,'Skip')}${Bx(false,()=>finishSess(sess,sess.earned),'End')}`}</div>
+   <div className="row" style=${{marginBottom:0}}>${cel?Bx(false,moveOn,last?'Finish':(m.tm?'Next block →':'Next mission →'),'go'):html`${Bx(false,()=>goTo(m.to,m),'Open tool')}${m.manual&&Bx(false,doneM,'✓ I did it','go')}${Bx(false,skipM,'Skip')}${Bx(false,()=>finishSess(sess,sess.earned),'End')}`}</div>
   </div></div>`})()}
   <div style=${{height:96}}></div>
-  <${BottomNav} tab=${({home:'home',learn:'learn',scales:'learn',triads:'learn',map:'learn',practice:'practice',games:'practice',ear:'ear',road:'progress'})[view]||'home'} go=${goTo}/>
+  <${BottomNav} tab=${({home:'home',learn:'learn',scales:'learn',triads:'learn',map:'learn',xpose:'learn',sets:'learn',practice:'practice',games:'practice',ear:'ear',road:'progress'})[view]||'home'} go=${goTo}/>
  </div><//>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
