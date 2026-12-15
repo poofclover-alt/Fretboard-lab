@@ -240,7 +240,7 @@ input[type=range]::-webkit-slider-thumb{background:var(--brass);border:3px solid
 .ta,.ti{width:100%;box-sizing:border-box;background:#101829;border:1px solid var(--line);border-radius:16px;color:var(--tx);font:500 17px/1.5 var(--nf);padding:12px;margin-top:6px}
 .ta{min-height:84px;resize:vertical}.ta:focus,.ti:focus{outline:2px solid var(--brass);border-color:transparent}
 .ti{font-family:var(--nf)}
-.xout{font:700 24px/1.6 var(--nf);color:var(--brass);white-space:pre-wrap;word-break:break-word;margin-top:4px}
+.xout{font:700 22px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--brass);white-space:pre-wrap;word-break:break-word;margin-top:4px}
 .chbig{font:800 84px/1.1 var(--nf);color:var(--brass);margin:10px 0 2px;letter-spacing:-1px;min-height:92px;word-break:break-word}
 .chg{font:700 20px var(--hf);color:var(--tx);min-height:28px}.chg.now{color:var(--amber)}
 .dots{display:flex;justify-content:center;gap:10px;margin-top:12px}.dot{width:16px;height:16px;border-radius:8px;background:#2A3652}.dot.on{background:var(--brass);box-shadow:0 0 0 4px rgba(212,175,55,.2)}
@@ -2883,6 +2883,7 @@ const hearChords=(txt,gap)=>{hush('hx');const c=ctx();try{c.resume()}catch(e){}V
 function Transpose({sel}){
  const [from,setFrom]=useState(MAJ[sel.i]),[to,setTo]=useState(mod(MAJ[sel.i]+2)),[txt,setTxt]=useState('G D Em C');
  const semi=mod(to-from),fl=keyFlat(to),out=xLine(txt,semi,fl);
+ const toks=txt.split(/[\s|]+/).filter(Boolean),W=Math.max(2,...toks.map(t=>t.length)),pairs=toks.map(t=>CHRE.test(t)?t.padEnd(W)+' ----- '+(xChord(t,semi,fl)||t):t).join('\n');
  const KC=(v,set)=>html`<div className="kchips">${KEYN.map((n,i)=>html`<button key=${i} className=${'b'+(v===i?' on':'')} aria-pressed=${v===i} onClick=${()=>set(i)}>${n}</button>`)}</div>`;
  const shapes=[[7,'G'],[0,'C'],[2,'D'],[9,'A'],[4,'E']].map(([pc,nm])=>({pc,nm,capo:mod(to-pc)})).filter(o=>o.capo<=7).sort((a,b)=>a.capo-b.capo);
  const bad=txt.split(/[\s|]+/).filter(t=>t&&!CHRE.test(t));
@@ -2894,8 +2895,8 @@ function Transpose({sel}){
    <textarea className="ta" aria-label="Chords to transpose" value=${txt} onInput=${(e)=>setTxt(e.target.value)} placeholder="G D Em C"></textarea>
    ${bad.length>0&&html`<div className="mu" style=${{marginTop:6}}>Not read as chords, left as is: ${bad.slice(0,4).join(', ')}</div>`}
    <div className="eye" style=${{marginTop:12}}>In ${KEYN[to]}</div>
-   <div className="xout" aria-live="polite">${out||' '}</div>
-   <div className="row" style=${{marginTop:10}}>${Bx(false,()=>hearChords(out,1.1),'Hear it','go')}${Bx(false,()=>{try{navigator.clipboard.writeText(out)}catch(e){}},'Copy')}</div></div>
+   <div className="xout" aria-live="polite">${pairs||' '}</div>
+   <div className="row" style=${{marginTop:10}}>${Bx(false,()=>hearChords(out,1.1),'Hear it','go')}${Bx(false,()=>{try{navigator.clipboard.writeText(pairs)}catch(e){}},'Copy')}</div></div>
   <div className="card"><div className="eye">Or keep easy shapes with a capo</div>
    <div className="mu" style=${{marginBottom:10}}>To sound in ${KEYN[to]}, play these shapes:</div>
    ${shapes.map((o,i)=>html`<div key=${o.nm} className="mrow"><span className="mn">${o.capo}</span><div><b>${o.capo===0?'No capo':'Capo on fret '+o.capo}, ${o.nm} shapes</b><small>${xLine(txt,mod(o.pc-from),keyFlat(o.pc))}</small></div>${i===0&&html`<span className="mtag">Easiest</span>`}</div>`)}
