@@ -244,6 +244,20 @@ input[type=range]::-webkit-slider-thumb{background:var(--brass);border:3px solid
 .chbig{font:800 84px/1.1 var(--nf);color:var(--brass);margin:10px 0 2px;letter-spacing:-1px;min-height:92px;word-break:break-word}
 .chg{font:700 20px var(--hf);color:var(--tx);min-height:28px}.chg.now{color:var(--amber)}
 .dots{display:flex;justify-content:center;gap:10px;margin-top:12px}.dot{width:16px;height:16px;border-radius:8px;background:#2A3652}.dot.on{background:var(--brass);box-shadow:0 0 0 4px rgba(212,175,55,.2)}
+
+.micbar{padding:12px 14px}.microw{display:flex;align-items:center;gap:12px}.micic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#18223a;border:1px solid var(--line,#2E3A56);flex:none;color:var(--brass,#D4AF37)}.micic .ico{width:20px;height:20px}
+.mictx{flex:1;min-width:0;display:flex;flex-direction:column}.mictx b{font-size:15px}.mictx span{font-size:13px;color:var(--mu,#9aa6bd);line-height:1.3}.microw .b{flex:none;margin:0}
+.lvl{height:6px;background:#232c38;border-radius:4px;overflow:hidden;margin-top:6px;max-width:220px}.lvl div{height:100%;transition:width .08s}
+.micset{margin-top:8px}.micset>summary,.fold>summary{cursor:pointer;color:var(--mu,#9aa6bd);font-size:14px;min-height:32px;display:flex;align-items:center;gap:6px;list-style-position:inside}
+.fold>summary{color:inherit}.keyline{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 8px}.keyline b{color:var(--brass,#D4AF37);font-size:18px}.keyline span{font-size:13px;color:var(--mu,#9aa6bd)}
+.scrollx{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-left:-4px;padding-left:4px!important}.scrollx::-webkit-scrollbar{display:none}.scrollx>*{flex:none}
+@media(orientation:landscape) and (max-height:520px){
+ .bnav{display:flex!important;flex-direction:column;justify-content:center;gap:4px;left:0!important;right:auto!important;top:0;bottom:0!important;width:76px!important;transform:none!important;border-radius:0!important;border:0!important;border-right:1px solid #1B2540!important;padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))!important}
+ .bnav button{min-height:52px}
+ body{padding-bottom:16px!important;padding-left:calc(76px + env(safe-area-inset-left,0px))}
+ .tbar{left:86px!important}
+
+}
 </style></head>
 <body><div id="root"></div>
 <script>/**
@@ -890,11 +904,7 @@ function Triads({sel,setSel}){
   </g>`});
 
  return html`<div>
-  <div className="card"><div className="row" style=${{marginTop:0}}><h2 style=${{margin:0}}>Key</h2>
-   <select className="b" value=${(sel.minor?'m':'M')+sel.i} aria-label="Key for this tool" onChange=${e=>{const v=e.target.value;setSel({i:+v.slice(1),minor:v[0]==='m'})}}>
-    ${MAJ.map((_,i)=>html`<option key=${'M'+i} value=${'M'+i}>${MAJN[i]} major</option>`)}
-    ${MAJ.map((_,i)=>html`<option key=${'m'+i} value=${'m'+i}>${MINN[i].replace('m','')} minor</option>`)}
-   </select><span className="mu">Shared with Scales & CAGED</span></div>
+  <div className="card"><div className="keyline">Key: <b>${keyName(sel)}</b><span>Change it at the top</span></div>
    <div className="mu">Diatonic triads (tap to ${pm?'add to the progression':'show on the neck'})</div>
    <div className="row">${chords.map(chip)}</div>
    ${!pm&&html`<div className="row"><span className="mu">Override</span>
@@ -1005,11 +1015,7 @@ function ChordMap({sel,setSel}){
   sd.push(html`<g key=${'sd'+s+'-'+f} style=${{cursor:'pointer'}} onClick=${()=>tap(MIDI[s]+f)}><circle cx=${fx(f)} cy=${sy(5-s)} r=${c?13:11} fill=${c?CC[Math.max(aci,0)%8]:iv===0?'#ff7a45':'#1e3a52'} stroke=${iv===0?'#fff':c?'#0d1117':'#38bdf8'} strokeWidth=${iv===0?3:2}/><text x=${fx(f)} y=${sy(5-s)} dy=".35em" textAnchor="middle" fontSize="12" fontWeight="700" fill=${c?'#06101a':'#fff'} pointerEvents="none">${lab==='names'?nm(pc):IVL[iv]}</text></g>`)}
 
  return html`<div>
-  <div className="card"><div className="row" style=${{marginTop:0}}><h2 style=${{margin:0}}>Key</h2>
-   <select className="b" value=${(sel.minor?'m':'M')+sel.i} aria-label="Key" onChange=${e=>{const v=e.target.value;setSel({i:+v.slice(1),minor:v[0]==='m'})}}>
-    ${MAJ.map((_,i)=>html`<option key=${'M'+i} value=${'M'+i}>${MAJN[i]} major</option>`)}
-    ${MAJ.map((_,i)=>html`<option key=${'m'+i} value=${'m'+i}>${MINN[i].replace('m','')} minor</option>`)}
-   </select><span className="mu">Shared with the other tabs</span></div>
+  <div className="card"><div className="keyline">Key: <b>${keyName(sel)}</b><span>Change it at the top</span></div>
    <div className="mu">Presets</div>
    <div className="row">${PM.map(p=>Bt(prog.join()===p.join(),()=>{setProg(p);setStep(0)},p.map(d=>chords[d].num).join(' – ')))}</div>
    <div className="mu">Tap a chord to add it to your progression (max 8)</div>
@@ -1320,14 +1326,17 @@ function GFall({mic,sel}){
   <div className="mu" style=${{minHeight:22}}>${msg}</div></div>`}
 
 function MicCard({mic}){
- return html`
-  <div className="card"><h2>Guitar input</h2>
-   <div className="row">${Bx(mic.on,()=>mic.on?mic.stop():mic.start(),mic.on?'■ Input on (tap to stop)':'Turn on guitar input',mic.on?'':'go')}<span className="big">${mic.on?(mic.heard?pn(mic.heard.pc):'…'):''}</span><span className="mu">${mic.on&&mic.heard?Math.round(mic.heard.f)+' Hz':''}</span></div>
+ const lv=Math.min(100,Math.round((mic.lvl||0)*100));
+ return html`<div className="card micbar">
+  <div className="microw"><span className="micic"><${Ico} n="plug"/></span>
+   <div className="mictx"><b>Guitar input</b><span>${mic.on?(mic.heard?'Hearing '+pn(mic.heard.pc)+' · '+Math.round(mic.heard.f)+' Hz':'On. Play a note.'):'Off. Turn on to score your playing.'}</span>
+    ${mic.on&&html`<div className="lvl"><div style=${{width:lv+'%',background:mic.lvl>.9?'#f87171':'#34d399'}}></div></div>`}</div>
+   <button className=${'b'+(mic.on?' on':' go')} aria-label=${mic.on?'Stop guitar input':'Turn on guitar input'} onClick=${()=>mic.on?mic.stop():mic.start()}>${mic.on?'■ Stop':'Turn on'}</button></div>
+  ${mic.err&&html`<div className="fb" style=${{color:'var(--bad)'}}>${mic.err}</div>`}
+  <details className="micset"><summary>Input settings</summary>
    ${mic.devs.length>0&&html`<div className="row"><span className="mu">Input</span><select value=${mic.dev} onChange=${e=>mic.pickDev(e.target.value)} style=${{background:'#0d1117',color:'#e6edf3',border:'1px solid #3a4554',borderRadius:8,padding:'8px',fontSize:16,maxWidth:'100%'}}><option value="">Default input</option>${mic.devs.map((d,i)=>html`<option key=${d.deviceId||i} value=${d.deviceId}>${d.label||('Input '+(i+1))}</option>`)}</select></div>`}
-   <div className="row"><span className="mu">Boost</span><input type="range" min="1" max="10" step="0.5" value=${mic.boost} onChange=${e=>mic.setBoost(+e.target.value)} aria-label="Boost" style=${{maxWidth:260}}/><span className="mu">${mic.boost}x</span>
-    <div style=${{width:110,height:10,background:'#232c38',borderRadius:5,overflow:'hidden'}}><div style=${{width:(mic.lvl*100)+'%',height:'100%',background:mic.lvl>.9?'#f87171':'#34d399'}}></div></div></div>
-   ${mic.err&&html`<div className="fb" style=${{color:'var(--bad)'}}>${mic.err}</div>`}
-   <div className="mu">Plug your guitar into your interface and choose it as the input (for example Focusrite). Strum and watch the bar: if it barely moves, raise Boost. Play one note at a time. Any octave counts. Nothing is recorded or sent anywhere.</div></div>`}
+   <div className="row"><span className="mu">Boost</span><input type="range" min="1" max="10" step="0.5" value=${mic.boost} onChange=${e=>mic.setBoost(+e.target.value)} aria-label="Boost" style=${{maxWidth:260}}/><span className="mu">${mic.boost}x</span></div>
+   <div className="mu">Plug your guitar into your interface and choose it as the input (for example Focusrite). Strum and watch the bar: if it barely moves, raise Boost. Play one note at a time. Any octave counts. Nothing is recorded or sent anywhere.</div></details></div>`}
 function Games({sel,g0}){
  const mic=useMicG(),[g,setG]=useState(g0||'show');
  return html`<div>
@@ -1403,10 +1412,7 @@ function RhythmMelody({sel,setSel}){
   <${MicCard} mic=${mic}/>
   <div className="card"><h2>Rhythm + melody</h2>
    <div className="mu">You are the only guitarist, so the band here is just bass and drums. You play the chord part and the melody part yourself. Pick a level, a key and a progression, then press Start.</div>
-   <div className="row"><span className="mu">Key</span>${keys.map(([n,i])=>Bx(sel.i===i&&!sel.minor,()=>setSel({i,minor:false}),n))}
-    <select className="b" value=${(sel.minor?'m':'M')+sel.i} aria-label="Key" onChange=${e=>{const v=e.target.value;setSel({i:+v.slice(1),minor:v[0]==='m'})}}>
-     ${MAJ.map((_,i)=>html`<option key=${'M'+i} value=${'M'+i}>${MAJN[i]} major</option>`)}
-     ${MAJ.map((_,i)=>html`<option key=${'m'+i} value=${'m'+i}>${MINN[i].replace('m','')} minor</option>`)}</select></div>
+   <div className="row"><span className="mu">Key</span>${keys.map(([n,i])=>Bx(sel.i===i&&!sel.minor,()=>setSel({i,minor:false}),n))}<span className="mu">or any key at the top</span></div>
    <div className="row"><span className="mu">Level</span>${RM_LV.map(l=>Bx(level===l.id,()=>{setLevel(l.id);setPlaying(false)},(done[l.id]?'✓ ':'')+l.id))}</div>
    <div className="mu"><b>${RM_LV[level-1].n}.</b> ${RM_LV[level-1].d}</div>
    <div className="row"><span className="mu">Chords</span>${PM.map((p,k)=>Bx(pi===k,()=>{setPi(k);setView(0);setPlaying(false)},p.map(d=>chords[d].num).join(' – ')))}</div>
@@ -1507,7 +1513,7 @@ function BeatTrainer(){
  return html`<div>
   <${MicCard} mic=${mic}/>
   <div className="card"><h2>Beat trainer</h2>
-   <div className="mu">Keep time with the click and play only the arrows. Tap the big button, press Space, or strum with guitar input on. Use headphones so the mic does not hear the click.</div>
+   <div className="mu">Play only the arrows: tap the big button, press Space, or strum. Use headphones with guitar input.</div>
    <div className="row"><span className="mu">Feel</span>${BT_SIG.map(g=>Bx(sid===g.id,()=>{if(!run)pickSig(g.id)},g.n))}</div>
    <div className="mu"><b>${sig.n}.</b> ${sig.info}</div>
    <div className="row"><span className="mu">Pattern</span>${sig.pats.map((p,i)=>Bx(pi===i,()=>{if(!run){setPi(i);setSum(null)}},(done[sid+':'+i]?'✓ ':'')+(i+1)+'. '+p[0]))}</div>
@@ -1526,8 +1532,9 @@ function BeatTrainer(){
    </div>
    <div className="mu" style=${{marginTop:6}}>Green numbers show how many milliseconds you were early (−) or late (+). Gold numbers are the big beats.</div>
    <button className="b go" style=${{width:'100%',minHeight:72,fontSize:20,marginTop:10,touchAction:'manipulation'}} onPointerDown=${(e)=>{e.preventDefault();if(run)inp(performance.now())}} aria-label="Tap on the beat">${run?'TAP  (or Space, or strum)':'Press Start, then tap here'}</button>
+   <details className="micset"><summary>Timing calibration · sync nudge ${nudge} ms</summary>
    <div className="row"><span className="mu">Sync nudge</span><button className="b" onClick=${()=>{const v=nudge-10;setNudge(v);try{localStorage.setItem('fl-nudge',String(v))}catch(e){}}}>−10</button><span className="big" style=${{minWidth:64,textAlign:'center'}}>${nudge} ms</span><button className="b" onClick=${()=>{const v=nudge+10;setNudge(v);try{localStorage.setItem('fl-nudge',String(v))}catch(e){}}}>+10</button></div>
-   <div className="mu">If you always show as early or late by the same amount, even when it feels right, nudge until your average is near 0. Phones and interfaces add a small delay.</div>
+   <div className="mu">If you always show as early or late by the same amount, even when it feels right, nudge until your average is near 0. Phones and interfaces add a small delay.</div></details>
    ${sum&&html`<div style=${{marginTop:10,padding:12,border:'2px solid '+(sum.pass?'#34d399':'#fbbf24'),borderRadius:12}}>
      <div className="big" style=${{fontSize:22}}>${sum.pass?'✅ Pattern cleared!':'Nice try'}</div>
      <div>${sum.hits} of ${sum.total} on the beat (${sum.acc}%) · ${sum.extras} extra · best streak ${sum.best}</div>
@@ -1993,7 +2000,7 @@ function RiffTrainer(){
    <div className="mu" style=${{marginTop:8}}>Whole riff touches: ${trail.map((w,i)=>html`<span key=${i} className="lg" style=${{marginRight:8}}><i style=${{background:SHAPES[w.id].c}}></i>${w.id} (${w.lo}–${w.hi})</span>`)}. Muted colour = that CAGED shape's ${(SCALES.find(x=>x.id===(R.scale||'major'))||SCALES[0]).n} notes, bigger muted dot = root.</div>
    <div className="mu" style=${{marginTop:8}}>${words}</div>
   </div>
-  <div className="card"><h2>Add your own riff</h2>
+  <details className="card fold" open=${ed.id?true:undefined}><summary><h2 style=${{display:'inline'}}>Add your own riff</h2><span className="mu"> · type or import from audio</span></summary>
    <div className="mu">Type the notes in order, with spaces. One step = one eighth note.</div>
    <div className="mu"><b>e10</b> string + fret (E A D G B e) · <b>e8p</b> pull-off · <b>B10h</b> hammer-on · <b>B5/8</b> slide · <b>e10b2</b> bend (1=½, 2=full) · <b>~</b> vibrato · <b>:2</b> hold 2 steps · <b>-</b> rest</div>
    <div className="row"><input type="text" placeholder="Riff name" value=${ed.name} onChange=${e=>setEd({...ed,name:e.target.value})} style=${{...inp,flex:1,minWidth:140}}/></div>
@@ -2005,7 +2012,7 @@ function RiffTrainer(){
    <div className="row">${Bx(false,saveRiff,ed.id?'Save changes':'Save & preview','go')}${Bx(false,()=>{setEd({...ed,text:SEXAMPLE});setEdErr('')},'Load example')}${R.custom&&Bx(false,editRiff,'Edit selected')}${R.custom&&Bx(false,delRiff,'Delete selected','stop')}</div>
    <div className="mu">Saved on this device. Your riffs show up as buttons at the top.</div>
    <${AudioToRiff} onResult=${(t)=>{setEd(e0=>({...e0,text:t,name:e0.name||'From audio'}));setEdErr('')}}/>
-  </div>
+  </details>
  </div>`;
 }
 
@@ -2144,7 +2151,7 @@ function FretQuiz({sel,want}){
    <div className="row">${INAME.slice(1).map((n,k)=>html`<button key=${k} className="b" style=${{minWidth:52}} onClick=${()=>answer(k+1)}>${n}</button>`)}</div></div>`}
   ${q&&q.type==='find'&&html`<div><div className="big">Find ${q.label}</div><div className="fb" style=${{color:q.done?'var(--ok)':'var(--mu)'}}>${q.done?'All found!':q.found.length+' of '+total+' found (frets 0-12)'}</div></div>`}
   <${Neck}>${hits}${dots}<//>
-  <div className="mu">Score: ${score.ok} correct · ${score.miss} misses. Tap the neck to hear a note. "Find intervals" uses the key picked in Scales & CAGED.</div>
+  <div className="mu">Score: ${score.ok} correct · ${score.miss} misses. Tap the neck to hear a note. "Find intervals" uses the key at the top.</div>
  </div>`}
 /* ---------- ear training v2: key first, play it on guitar, chapters ---------- */
 const E_IV={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]};
@@ -2284,7 +2291,7 @@ function EarMap({stars,mic,sel,onStart}){
      <text x=${x} y=${y+51} textAnchor="middle" fontFamily="Arial,sans-serif" fontWeight="800" fontSize="11" fill="#1c4a1a">${kindLab[l.d.k]+(l.d.k==='name'?'':' 🎸')}</text>
     </g>`})}
   </svg></div>
-  <div className="card" style=${{position:'sticky',bottom:10,zIndex:5,marginTop:0,padding:'10px 14px',background:'#0f1a2e',borderColor:'#34507c',boxShadow:'0 -8px 30px rgba(0,0,0,.55)'}}>
+  <div className="card qplay" style=${{position:'sticky',bottom:10,zIndex:5,marginTop:0,padding:'10px 14px',background:'#0f1a2e',borderColor:'#34507c',boxShadow:'0 -8px 30px rgba(0,0,0,.55)'}}>
    <div style=${{display:'flex',alignItems:'center',gap:12}}>
     <div style=${{flex:1,minWidth:0}}>
      <div className="eye" style=${{margin:0}}>${'World '+(sl.ci+1)+' · '+sl.c.t}</div>
@@ -2706,7 +2713,7 @@ function QuestMap({q,mic,ci,onCh,onEndless,onPlay,onTree,onStory}){
      ${u&&[0,1,2].map(k=>html`<polygon key=${k} points=${(()=>{let p='';const cx=x+(k-1)*20,cy=y+r+14,rr=k===1?9:8;for(let a=0;a<10;a++){const an=-Math.PI/2+a*Math.PI/5,q2=a%2?rr*.45:rr;p+=(cx+q2*Math.cos(an)).toFixed(1)+','+(cy+q2*Math.sin(an)).toFixed(1)+' '}return p})()} fill=${k<s?'#ffc928':'#cfe3d0'} fillOpacity=${k<s?1:.55} stroke=${k<s?'#c98a00':'#6a8f6a'} strokeWidth="1.5" strokeLinejoin="round"/>`)}
     </g>`})}
   </svg></div>
-  <div className="card" style=${{position:'sticky',bottom:10,zIndex:5,marginTop:0,padding:'10px 14px',background:'#0f1a2e',borderColor:'#34507c',boxShadow:'0 -8px 30px rgba(0,0,0,.55)'}}>
+  <div className="card qplay" style=${{position:'sticky',bottom:10,zIndex:5,marginTop:0,padding:'10px 14px',background:'#0f1a2e',borderColor:'#34507c',boxShadow:'0 -8px 30px rgba(0,0,0,.55)'}}>
    <div style=${{display:'flex',alignItems:'center',gap:12}}>
     <div style=${{flex:1,minWidth:0}}><div className="eye" style=${{margin:0}}>${'Level '+L.n+(L.opt?' · bonus':L.king?' · boss':L.boss?' · mini-boss':'')}</div><b style=${{fontSize:16}}>${L.t}</b>
      <div style=${{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}><span style=${{fontSize:18,color:'#ffc928',letterSpacing:1}}>${eStr(sS)}</span><span className="mu" style=${{fontSize:12}}>${lock?'Locked. Win the level before it first.':needMic?'Turn on guitar input first':L.d}</span></div></div>
@@ -2834,7 +2841,7 @@ function EarHub({sel}){
  else body=html`<${EarTrainer}/>`;
  return html`<div>
   <div className="seg" style=${{marginBottom:8}}>${[['quest','Adventure'],['free','Free practice'],['classic','Classic quiz']].map(([k,t])=>Bx(tab===k&&!drill,()=>{setDrill(null);setTab(k)},t))}</div>
-  ${!drill&&tab!=='classic'&&html`<details style=${{marginBottom:10}}><summary className="mu" style=${{cursor:'pointer',padding:'8px 0'}}>Guitar input: ${mic.on?'ON':'off'} (needed for the guitar drills, downloaded copy only)</summary><${MicCard} mic=${mic}/></details>`}
+  ${!drill&&tab!=='classic'&&html`<details className="micset" style=${{marginBottom:8}}><summary>Guitar input: ${mic.on?'on':'off'} · needed only for the guitar drills</summary><${MicCard} mic=${mic}/></details>`}
   ${body}
  </div>`}
 
@@ -2858,7 +2865,7 @@ function GamesHub({sel,setSel,sub,setSub,want}){
  const f=pracFind(sub)||pracFind('quiz'),sb=f.it.sub,g=f.g;
  return html`<div>
   <div className="eye" style=${{margin:'4px 0'}}>${g.t}</div>
-  ${g.items.length>1&&html`<div className="row" style=${{padding:'4px 0'}}>${g.items.map(x=>Bx(sb===x.sub,()=>setSub(x.sub),x.t))}</div>`}
+  ${g.items.length>1&&html`<div className="row scrollx" style=${{padding:'4px 0'}}>${g.items.map(x=>Bx(sb===x.sub,()=>setSub(x.sub),x.t))}</div>`}
   ${sb==='quiz'?html`<${FretQuiz} sel=${sel} want=${want}/>`:sb.slice(0,2)==='m:'?html`<${Games} key=${sb} sel=${sel} g0=${sb.slice(2)}/>`:sb==='rm'?html`<${Boundary}><${RhythmMelody} sel=${sel} setSel=${setSel}/><//>`:sb==='beat'?html`<${Boundary}><${BeatTrainer}/><//>`:html`<${Boundary}><${RiffTrainer}/><//>`}
  </div>`}
 const Tile=({ic,t,d,tag,on})=>html`<button className="tile" onClick=${on}><div className="pic"><${Ico} n=${ic}/></div><b>${t}</b><small>${d}</small>${tag&&html`<span className=${'tg'+(/uitar/.test(tag)?' gt':'')}>${tag==='Guitar'?'Guitar':tag==='Tap'?'Tap':'Tap or guitar'}</span>`}</button>`;
@@ -3124,7 +3131,7 @@ function App(){
    :view==='xpose'?html`<div><button className="back" onClick=${()=>goTo(['learn'])}><${Ico} n="back"/> Learn</button><${Transpose} sel=${sel}/></div>`
    :view==='sets'?html`<div><${SetList} sel=${sel} onBack=${()=>goTo(['learn'])}/></div>`
    :html`<div><button className="back" onClick=${()=>goTo([view==='games'?'practice':'learn'])}><${Ico} n="back"/> ${view==='games'?'Practice':'Learn'}</button>
-    ${view!=='games'&&html`<div className=${'hero '+HERO[view][0]}><div className="in"><div className="eye">${HERO[view][1]}</div><h2>${HERO[view][2]}</h2><p>${HERO[view][3]}</p></div></div>`}
+    ${view!=='games'&&html`<${Hdr} title=${HERO[view][2]} sub=${HERO[view][3]}/>`}
     ${view==='scales'?html`<${Scales} sel=${sel} setSel=${setSel}/>`:view==='triads'?html`<${Triads} sel=${sel} setSel=${setSel}/>`:view==='map'?html`<${ChordMap} sel=${sel} setSel=${setSel}/>`:html`<${GamesHub} sel=${sel} setSel=${setSel} sub=${gs} setSub=${setGs} want=${qzw}/>`}</div>`}
   ${sess&&!sess.fin&&(()=>{const m=sess.bl[sess.i],left=m.tm?Math.max(0,Math.ceil((sess.end-Date.now())/1000)):0,pc=m.tm?(sess.cel?100:Math.min(100,100*(1-left/m.sec))):Math.min(100,100*sess.prog/(m.n||1)),cel=sess.cel,last=sess.i+1>=sess.bl.length;return html`<div><div style=${{height:190}}></div>
   <div className="tbar" style=${{position:'fixed',left:10,right:10,bottom:'calc(88px + env(safe-area-inset-bottom,0px))',zIndex:55,background:cel?'rgba(40,30,8,.97)':'rgba(15,22,38,.97)',border:'1px solid '+(cel?'#FFB020':'#D4AF37'),borderRadius:24,boxShadow:'0 14px 34px rgba(0,0,0,.5)',padding:'10px 14px'}}>
@@ -3134,7 +3141,6 @@ function App(){
    ${!cel&&html`<div className="mu" style=${{marginTop:6,fontSize:13}}>${m.tip}</div>`}
    <div className="row" style=${{marginBottom:0}}>${cel?Bx(false,moveOn,last?'Finish':(m.tm?'Next block →':'Next mission →'),'go'):html`${Bx(false,()=>goTo(m.to,m),'Open tool')}${m.manual&&Bx(false,doneM,'✓ I did it','go')}${Bx(false,skipM,'Skip')}${Bx(false,()=>finishSess(sess,sess.earned),'End')}`}</div>
   </div></div>`})()}
-  <div style=${{height:96}}></div>
   <${BottomNav} tab=${({home:'home',learn:'learn',scales:'learn',triads:'learn',map:'learn',xpose:'learn',sets:'learn',practice:'practice',games:'practice',ear:'ear',road:'progress'})[view]||'home'} go=${goTo}/>
  </div><//>`;
 }
