@@ -1514,13 +1514,6 @@ function BeatTrainer(){
   <${MicCard} mic=${mic}/>
   <div className="card"><h2>Beat trainer</h2>
    <div className="mu">Play only the arrows: tap the big button, press Space, or strum. Use headphones with guitar input.</div>
-   <div className="row"><span className="mu">Feel</span>${BT_SIG.map(g=>Bx(sid===g.id,()=>{if(!run)pickSig(g.id)},g.n))}</div>
-   <div className="mu"><b>${sig.n}.</b> ${sig.info}</div>
-   <div className="row"><span className="mu">Pattern</span>${sig.pats.map((p,i)=>Bx(pi===i,()=>{if(!run){setPi(i);setSum(null)}},(done[sid+':'+i]?'✓ ':'')+(i+1)+'. '+p[0]))}</div>
-   <div className="row"><span className="mu">Speed</span><button className="b" onClick=${()=>!run&&setBpm(Math.max(40,bpm-5))}>−5</button><span className="big" style=${{minWidth:48,textAlign:'center'}}>${bpm}</span><button className="b" onClick=${()=>!run&&setBpm(Math.min(110,bpm+5))}>+5</button><span className="mu">${sig.unit}s per minute</span></div>
-   <div className="row">${Bx(hide,()=>!run&&setHide(!hide),hide?'✓ Click fades out in bars 3–4':'Click fades out in bars 3–4')}</div>
-  </div>
-  <div className="card">
    <div className="row" style=${{marginTop:0}}>${Bx(run,()=>run?stop():start(),run?'■ Stop':'▶ Start',run?'stop':'go')}${Bx(false,()=>!run&&hear(false),'🔊 Hear the click')}${Bx(false,()=>!run&&hear(true),'Hear the pattern')}</div>
    <div className="big" style=${{margin:'8px 0'}}>${cnt?'Count-in… ':run?'Bar '+(showBar+1)+' of '+BARS+' ':'Ready '}<span className="mu">${run&&!cnt&&combo>1?combo+' in a row 🔥':''}</span></div>
    <div style=${{display:'grid',gridTemplateColumns:cols,gap:3,alignItems:'center'}}>
@@ -1530,7 +1523,7 @@ function BeatTrainer(){
      if(r&&r.t==='hit'){bg='#12351f';bc='#34d399';tx=(r.off>=0?'+':'')+Math.round(r.off)}else if(r&&r.t==='miss'){bg='#3a1620';bc='#f87171';tx='miss'}else if(e){bg='#3a2a12';bc='#fb923c';tx='×'}
      return html`<div key=${'y'+j} style=${Object.assign(cellS(false,bg,bc),gap(j),{fontSize:12,color:r&&r.t==='hit'?'#86efac':'#fca5a5'})}>${tx}</div>`})}
    </div>
-   <div className="mu" style=${{marginTop:6}}>Green numbers show how many milliseconds you were early (−) or late (+). Gold numbers are the big beats.</div>
+   <div className="mu" style=${{marginTop:6}}>Green = ms early (−) or late (+). Gold = big beats.</div>
    <button className="b go" style=${{width:'100%',minHeight:72,fontSize:20,marginTop:10,touchAction:'manipulation'}} onPointerDown=${(e)=>{e.preventDefault();if(run)inp(performance.now())}} aria-label="Tap on the beat">${run?'TAP  (or Space, or strum)':'Press Start, then tap here'}</button>
    <details className="micset"><summary>Timing calibration · sync nudge ${nudge} ms</summary>
    <div className="row"><span className="mu">Sync nudge</span><button className="b" onClick=${()=>{const v=nudge-10;setNudge(v);try{localStorage.setItem('fl-nudge',String(v))}catch(e){}}}>−10</button><span className="big" style=${{minWidth:64,textAlign:'center'}}>${nudge} ms</span><button className="b" onClick=${()=>{const v=nudge+10;setNudge(v);try{localStorage.setItem('fl-nudge',String(v))}catch(e){}}}>+10</button></div>
@@ -1540,6 +1533,13 @@ function BeatTrainer(){
      <div>${sum.hits} of ${sum.total} on the beat (${sum.acc}%) · ${sum.extras} extra · best streak ${sum.best}</div>
      <div className="mu">${sum.hits?(Math.abs(sum.avg)<=12?'Right on the click, on average.':sum.avg<0?'You tend to rush by about '+Math.abs(sum.avg)+' ms. Relax and wait for the click.':'You tend to drag by about '+sum.avg+' ms. Think a touch earlier.'):'Try again and tap with each ↓ or ↑.'}</div>
      <div className="mu">${sum.pass?'':'Get 80% with no more than 2 extra to clear it.'}</div></div>`}
+  </div>
+  <div className="card"><h2>Feel, pattern and speed</h2>
+   <div className="row"><span className="mu">Feel</span>${BT_SIG.map(g=>Bx(sid===g.id,()=>{if(!run)pickSig(g.id)},g.n))}</div>
+   <div className="mu"><b>${sig.n}.</b> ${sig.info}</div>
+   <div className="row"><span className="mu">Pattern</span>${sig.pats.map((p,i)=>Bx(pi===i,()=>{if(!run){setPi(i);setSum(null)}},(done[sid+':'+i]?'✓ ':'')+(i+1)+'. '+p[0]))}</div>
+   <div className="row"><span className="mu">Speed</span><button className="b" onClick=${()=>!run&&setBpm(Math.max(40,bpm-5))}>−5</button><span className="big" style=${{minWidth:48,textAlign:'center'}}>${bpm}</span><button className="b" onClick=${()=>!run&&setBpm(Math.min(110,bpm+5))}>+5</button><span className="mu">${sig.unit}s per minute</span></div>
+   <div className="row">${Bx(hide,()=>!run&&setHide(!hide),hide?'✓ Click fades out in bars 3–4':'Click fades out in bars 3–4')}</div>
   </div>
  </div>`}
 
