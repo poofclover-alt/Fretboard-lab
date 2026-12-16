@@ -2083,7 +2083,7 @@ function Roadmap({go,sess,onStart,onClose}){
    <div className="mu">Built for 10-15 minutes a day. Do the stages in order. Ear training runs alongside. Tick each step when it feels easy, not just when you've tried it.</div>
    ${cur?html`<div className="mu" style=${{marginTop:6}}>You are on <b>${cur.t}</b>: ${cur.goal}</div>`:html`<div className="mu" style=${{marginTop:6}}>All stages ticked. Keep adding one fill a week.</div>`}
   </div>
-  <div className="card"><h2>Today's missions</h2>
+  ${sess&&sess.fin&&html`<div className="card"><h2>${sess.ten?'10-minute practice':"Today's missions"}</h2>
    <div className="mu">Three goals you can finish. Each one ends the moment you reach it. ${ms.total} completed so far${stk>1?' · '+stk+' day streak 🔥':''}.</div>
    ${blocks.map((bk,i)=>{const dn=sess&&sess.earned&&sess.earned[i]>0,cu=sess&&!sess.fin&&sess.i===i;return html`<div key=${i} className="row" style=${{justifyContent:'space-between',alignItems:'center'}}><div style=${{flex:1,minWidth:180}}>${cu?'▶ ':dn?'✅ ':''}<b>${bk.t}</b></div>${!sess||sess.fin?openB(bk.to,null,bk):null}</div>`})}
    ${!sess&&html`<div className="row">${Bx(false,onStart,'▶ Start missions','go')}</div>`}
@@ -2092,7 +2092,7 @@ function Roadmap({go,sess,onStart,onClose}){
      <div className="big" style=${{fontSize:22}}>${sess.earned.filter(Boolean).length===sess.bl.length?(sess.ten?'10-minute practice complete!':'All '+sess.bl.length+' missions complete!'):sess.earned.filter(Boolean).length+' of '+sess.bl.length+' missions complete'}</div>
      <div className="mu">${sess.earned.filter(Boolean).length===sess.bl.length?'Nice work. New missions tomorrow.':'Start again to finish the rest.'} Tick off any roadmap step below that now feels easy.</div>
      <div className="row">${Bx(false,onClose,'Done','go')}</div></div>`}
-  </div>
+  </div>`}
   ${STAGES.map(st=>html`<div key=${st.id} className="card">
    <div className="row" style=${{justifyContent:'space-between'}}><h2 style=${{margin:0}}>${st.t}</h2><span className="mu">${cnt(st)}/${st.steps.length} · ${st.wk}</span></div>
    <div className="mu">${st.goal}</div>
@@ -3065,7 +3065,7 @@ function HomeScreen({go,sel,startPlan,startTen}){
   <div className="routine"><div style=${{flex:1,minWidth:0}}><div className="eye">Today's missions</div><h2>Finish 3 missions.</h2><div className="mu" style=${{marginBottom:14}}>A warm-up, one skill and one ear or rhythm goal. Each ends when you hit it.</div><div style=${{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center'}}><button className="cta" onClick=${startPlan}>Start missions <${Ico} n="go"/></button><button className="b" style=${{minHeight:50,padding:'0 16px'}} onClick=${startTen}><${Ico} n="timer"/> 10-minute practice</button></div></div>
    <div className="ring" style=${{background:'conic-gradient(#FFB020 0deg,#D4AF37 '+rs.pct*3.6+'deg,#2A3652 0)'}}><div><span><b>${rs.pct}%</b><span>of roadmap</span></span></div></div></div>
   <div className="sec" style=${{margin:'0 0 10px'}}><div className="eye">Your three missions</div></div>
-  ${todayMissions().map((m,i)=>html`<div key=${i} className="mrow"><span className="mn">${i+1}</span><div><b>${m.t}</b><small>${m.manual?'Self-check, tap when done':'Goal: '+m.n}</small></div><span className="mtag">${['Warm-up','Your step','Goal'][i]}</span></div>`)}
+  ${todayMissions().map((m,i)=>html`<div key=${i} className="mrow"><span className="mn">${i+1}</span><div><b>${m.t}</b><small>${m.manual?'Self-check, tap when done':'Goal: '+m.n}</small></div><span className="mtag">${['Warm-up','Your step','Goal'][i]}</span><button className="b" style=${{flex:'none',minHeight:40,padding:'0 14px',marginLeft:6}} aria-label=${'Open: '+m.t} onClick=${()=>go(m.to,m)}>Open</button></div>`)}
   <div style=${{height:12}}></div>
   ${lt&&html`<div className="row"><button className="b go" onClick=${()=>go(last.to)}>▶ Continue: ${lt}</button></div>`}
   <div className="stats"><div className="stat"><b>${ms.total}</b><span>Missions done</span></div><div className="stat"><b>${stk}</b><span>Day streak</span></div><div className="stat"><b>${rs.n}</b><span>Roadmap steps</span></div></div>
@@ -3127,7 +3127,7 @@ function App(){
    :view==='learn'?html`<${LearnScreen} go=${goTo}/>`
    :view==='practice'?html`<${PracticeScreen} go=${goTo}/>`
    :view==='ear'?html`<div className="shell"><${Hdr} title="Ear training" sub="Train your ears with the Adventure and free drills"/><${Boundary}><${EarHub} sel=${sel}/><//></div>`
-   :view==='road'?html`<div><${Hdr} title="Progress" sub="Your missions, roadmap and backup"/><${TimingCard}/><${Roadmap} go=${(v,s2,m)=>goTo(s2?[v,s2]:[v],m)} sess=${sess} onStart=${startSess} onClose=${()=>setSess(null)}/><${BackupCard}/></div>`
+   :view==='road'?html`<div><${Hdr} title="Progress" sub="Your roadmap, timing and backup"/><${TimingCard}/><${Roadmap} go=${(v,s2,m)=>goTo(s2?[v,s2]:[v],m)} sess=${sess} onStart=${startSess} onClose=${()=>setSess(null)}/><${BackupCard}/></div>`
    :view==='xpose'?html`<div><button className="back" onClick=${()=>goTo(['learn'])}><${Ico} n="back"/> Learn</button><${Transpose} sel=${sel}/></div>`
    :view==='sets'?html`<div><${SetList} sel=${sel} onBack=${()=>goTo(['learn'])}/></div>`
    :html`<div><button className="back" onClick=${()=>goTo([view==='games'?'practice':'learn'])}><${Ico} n="back"/> ${view==='games'?'Practice':'Learn'}</button>
