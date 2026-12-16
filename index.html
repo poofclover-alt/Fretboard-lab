@@ -775,25 +775,12 @@ function Scales({sel,setSel}){
 
  return html`<div>
   
-  <div className="top">
-   <div className="card"><h2>Circle of fifths</h2><${Wheel} sel=${sel} pick=${pick}/>
-    <div className="mu" style=${{textAlign:'center',marginTop:6}}>Outer: major · middle: relative minor · inner: key signature</div></div>
-   <div>
-    <div className="card">
-     <div className="big">${sel.minor?MINN[sel.i]:MAJN[sel.i]} ${sel.minor?'minor':'major'} · ${SIG[sel.i].split('/')[0]}</div>
-     <div className="mu">Relative ${sel.minor?'major':'minor'}: ${sel.minor?MAJN[sel.i]+' major':MINN[sel.i]}</div>
-     <div className="mu" style=${{marginTop:10}}>Diatonic chords (tap to hear)</div>
-     <div className="row">${chords.map((c,d)=>html`<button key=${d} className=${'chip'+(d===0?' t':'')} onClick=${()=>playChord(c)}><b>${nm(c.pc)+c.q}</b><small>${c.num}</small></button>`)}</div>
-    </div>
-    <div className="card"><h2>Scale or mode</h2>
+  <div className="card"><h2>Scale or mode</h2>
      <div className="row">${SCALES.map(s=>Btn(s.id===scaleId,()=>setScaleId(s.id),s.n))}</div>
      <div className="mu">Formula</div><div className="formula">${sc.iv.map(x=>x?IVL[x]:'1').join(' - ')}</div>
      <div className="mu" style=${{marginTop:6}}>Notes in ${nm(root)}</div><div className="notes">${sc.iv.map(x=>nm(root+x)).join('  ')}</div>
      <div className="row">${Btn(false,()=>playSeq(sc.iv),'▶ Play scale','go')}${Btn(false,()=>playSeq(arp),'▶ Play arpeggio','go')}</div>
     </div>
-   </div>
-  </div>
-
   <div className="card"><h2>Fretboard · ${nm(root)} ${sc.n}</h2>
    <div className="row"><span className="mu">Labels</span>${Btn(lab==='names',()=>setLab('names'),'Note names')}${Btn(lab==='deg',()=>setLab('deg'),'Degrees')}</div>
    <div className="row"><span className="mu">Strings</span>${Btn(!foc.length,()=>setFoc([]),'All')}${['E','A','D','G','B','e'].map((n,s)=>Btn(foc.includes(s),()=>setFoc(foc.includes(s)?foc.filter(x=>x!==s):[...foc,s]),n,'str'))}<span className="mu">Tap any strings you want to show (as many as you like)</span></div>
@@ -806,6 +793,19 @@ function Scales({sel,setSel}){
    <div className="mu" style=${{marginTop:6}}>
     <span className="dotm on"></span>Root ${cgs.length?' · ring color = CAGED shape, split ring = shared by shapes':''}
     ${insts.length?' · frets '+insts.map(i=>i.id+' '+i.lo+'–'+i.hi).join(', '):''} · tap any note to hear it</div>
+  </div>
+
+  <div className="top">
+   <div className="card"><h2>Circle of fifths</h2><${Wheel} sel=${sel} pick=${pick}/>
+    <div className="mu" style=${{textAlign:'center',marginTop:6}}>Outer: major · middle: relative minor · inner: key signature</div></div>
+   <div>
+    <div className="card">
+     <div className="big">${sel.minor?MINN[sel.i]:MAJN[sel.i]} ${sel.minor?'minor':'major'} · ${SIG[sel.i].split('/')[0]}</div>
+     <div className="mu">Relative ${sel.minor?'major':'minor'}: ${sel.minor?MAJN[sel.i]+' major':MINN[sel.i]}</div>
+     <div className="mu" style=${{marginTop:10}}>Diatonic chords (tap to hear)</div>
+     <div className="row">${chords.map((c,d)=>html`<button key=${d} className=${'chip'+(d===0?' t':'')} onClick=${()=>playChord(c)}><b>${nm(c.pc)+c.q}</b><small>${c.num}</small></button>`)}</div>
+    </div>
+   </div>
   </div>
 
   <div className="card"><h2>Backing track</h2>
