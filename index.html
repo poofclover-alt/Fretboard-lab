@@ -266,6 +266,11 @@ input[type=range]::-webkit-slider-thumb{background:var(--brass);border:3px solid
 .pwn.cur{background:#FFB020;color:#16120a;border-color:#FFB020}.pwn.hit{background:#065f46;border-color:#34d399;color:#d1fae5}.pwn.miss{background:#5b1a1a;border-color:#f87171;color:#fee2e2}
 .pwrow{display:flex;align-items:center;gap:8px;margin:0 0 8px}.pwl{flex:none;width:84px;font-size:13px;color:var(--mu,#9aa6bd)}.pwrow .row{flex:1;min-width:0}
 .pwres{margin-top:8px;padding:10px 12px;border-radius:12px;background:#122033;border:1px solid #2E3A56}
+
+.pwtabs{display:flex;gap:4px;background:#0f1628;border:1px solid #2E3A56;border-radius:14px;padding:4px;margin:0 0 12px}
+.pwtab{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--mu,#9aa6bd);font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:0 2px}
+.pwtab.on{background:linear-gradient(180deg,#2a3656,#1f2a44);color:#FFB020;box-shadow:inset 0 0 0 1px #D4AF3755}
+.pwpane{min-height:150px}.pwbest{margin-left:auto;font-size:12px;color:#D4AF37;border:1px solid #D4AF3766;border-radius:999px;padding:3px 10px}
 </style></head>
 <body><div id="root"></div>
 <script>/**
@@ -2866,14 +2871,40 @@ const PW_SETS=[
  {id:'mix',n:'Mixolydian',iv:()=>[0,2,4,5,7,9,10]},
  {id:'dor',n:'Dorian',iv:()=>[0,2,3,5,7,9,10]},
  {id:'harm',n:'Harmonic minor',iv:()=>[0,2,3,5,7,8,11]},
- {id:'follow',n:'Follow the chords',iv:()=>[]}];
-const PW_POS=[['E','E shape'],['D','D shape'],['C','C shape'],['A','A shape'],['G','G shape'],['all','All 5 shapes'],['open','Open position'],['one','One string'],['two','Two strings']];
-const PW_PAT=[['up','Up'],['down','Down'],['ud','Up and down'],['du','Down and up'],['udu','Up, down, up'],['g3','Groups of 3'],['g4','Groups of 4'],['u21','Up 2, back 1'],['d21','Down 2, back 1'],['thirds','Thirds (skip one)'],['rand','Random']];
+ {id:'follow',n:'Follow the chords',iv:()=>[]},
+ {id:'follow7',n:'Follow the chords (7ths)',iv:()=>[]},
+ {id:'target',n:'Target the 3rds',iv:()=>[]},
+ {id:'chrom',n:'Chromatic warm-up',iv:()=>[0,1,2,3,4,5,6,7,8,9,10,11]}];
+const PW_CHORDY=['follow','follow7','target'];
+const PW_POS=[['E','E shape'],['D','D shape'],['C','C shape'],['A','A shape'],['G','G shape'],['all','All 5 shapes'],['open','Open position'],['3nps','3 notes per string'],['diag','Connect shapes (diagonal)'],['one','One string'],['two','Two strings']];
+const PW_PAT=[['up','Up'],['down','Down'],['ud','Up and down'],['du','Down and up'],['udu','Up, down, up'],['g3','Groups of 3'],['g4','Groups of 4'],['u21','Up 2, back 1'],['d21','Down 2, back 1'],['g5','Groups of 5'],['g6','Groups of 6'],['thirds','Thirds (skip one)'],['fourths','Fourths'],['sixths','Sixths'],['oct','Octaves'],['rand','Random']];
+const PW_PATG=[['Simple',['up','down','ud','du','udu']],['Random',['rand','rdir']],['Steps',['u21','d21','f4b2','f5b3','f3221','dskip','custom']],['Groups',['g3','g4','g5','g6']],['Intervals',['thirds','saw3','fourths','saw5','sixths','oct']],['Arpeggios',['tri3','arp7']]];
+const PW_PATN={rand:'Random notes',rdir:'Random direction',f4b2:'Up 4, back 2',f5b3:'Up 5, back 3',f3221:'Up 3 back 2, up 2 back 1',dskip:'Double skip back',custom:'My own steps',saw3:'Sawtooth 3rds',saw5:'Sawtooth 5ths',tri3:'Triads up the scale',arp7:'7th arpeggios up the scale'};
+const PW_STEPS={f4b2:[1,1,1,1,-1,-1],f5b3:[1,1,1,1,1,-1,-1,-1],f3221:[1,1,1,-1,-1,1,1,-1],dskip:[1,1,1,-2]};
+const pwPatName=(id)=>PW_PATN[id]||(PW_PAT.find(p=>p[0]===id)||['',id])[1];
+const PW_FEEL=[['straight','Straight'],['swing','Swing'],['68','6/8']];
+const PW_KEYM=[['same','Same key'],['fifth','Up a 5th each round'],['fourth','Up a 4th each round'],['half','Up a half step'],['rand','Random key'],['all12','All 12 keys, then stop']];
+const PW_KSTEP={fifth:7,fourth:5,half:1,all12:7};
+const pwSel=(sel,k)=>({...sel,i:MAJ.indexOf(mod(MAJ[sel.i]+k))});
+const PW7=(c,sel)=>{const d=[0,2,4,5,7,9,11].indexOf(mod(c.root-MAJ[sel.i]));return [[0,4,7,11,'maj7'],[0,3,7,10,'m7'],[0,3,7,10,'m7'],[0,4,7,11,'maj7'],[0,4,7,10,'7'],[0,3,7,10,'m7'],[0,3,6,10,'m7♭5']][d<0?0:d]};
+const pwPos=(m,lo,hi,strs)=>{let best=null,bd=1e9;strs.forEach(s=>{const f=m-MIDI[s];if(f<0||f>22)return;const d=f<lo?lo-f:f>hi?f-hi:0,sc=d*10-s*.01;if(sc<bd){bd=sc;best={s,f,m,pc:mod(m)}}});return best};
 const PW_NPB=[[1,'1 per beat'],[2,'2 per beat'],[3,'Triplets'],[4,'4 per beat']];
 const PW_MODE=[['tog','Together','The app plays each note with you.'],['echo','Echo','The app plays a bar, then you play it back.'],['click','Click only','Only the click. The notes light up, you play them.']];
-const PW_RT=[['custom','My settings'],['ladder','Ladder'],['tour','Shape tour'],['strings','String by string']];
+const PW_RT=[['custom','My settings'],['ladder','Ladder'],['tour','Shape tour'],['strings','String by string'],['stages','Scale in 5 stages']];
+const PW_PRE=[
+ ['own','My own',{},'Your own settings below.'],
+ ['warm','Warm-up',{rt:'custom',set:'chrom',pos:'E',pat:'ud',npb:2,feel:'straight',rounds:4,keym:'same'},'Chromatic 1-2-3-4, one finger per fret, moving up a fret each round.'],
+ ['box','Pentatonic box',{rt:'custom',set:'majpent',pos:'E',pat:'ud',rounds:2,keym:'same'},'Major pentatonic up and down in one shape.'],
+ ['stages','Scale in 5 stages',{rt:'stages',set:'major',pos:'E'},'JustinGuitar style: up and down, random direction, random notes, 3rds, then four in a line.'],
+ ['ladder','Ladder',{rt:'ladder'},'Root, then chord tones, then pentatonic, then the full scale.'],
+ ['tour','Shape tour',{rt:'tour'},'Pentatonic in each CAGED shape, low to high.'],
+ ['strings','String by string',{rt:'strings',set:'major'},'The scale along each string, low E to high e.'],
+ ['follow','Follow the chords',{rt:'custom',set:'follow',back:'band'},'R-3-5-3 of each chord over a band.'],
+ ['target','Target the 3rds',{rt:'custom',set:'target',back:'band'},'Land on each chord\'s 3rd on the beat.'],
+ ['all12','All 12 keys',{rt:'custom',set:'majpent',pos:'E',pat:'ud',keym:'all12'},'Same exercise in all 12 keys around the circle of 5ths.'],
+ ['speed','Speed builder',{rt:'custom',set:'majpent',pos:'E',pat:'g4',speed:'smart',rounds:0,keym:'same'},'Speeds up after clean rounds, slows down if you miss a lot.']];
 const PW_MINS=['minpent','blues','minor','dor','harm'],PW_FLAT=[5,10,3,8,1,6];
-const PW_DEF={rt:'custom',set:'majpent',pos:'E',str:0,pair:0,pat:'ud',npb:1,bpm:70,mode:'tog',rounds:2,speed:false,prog:1,lab:'name',cnt:true};
+const PW_DEF={rt:'custom',set:'majpent',pos:'E',str:0,pair:0,pat:'ud',npb:1,bpm:70,mode:'tog',rounds:2,speed:false,prog:1,lab:'name',cnt:true,feel:'straight',keym:'same',back:'click',drone:false,clean:2,steps:'+1 +1 -1',pre:'own'};
 const PW_DEG=['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 const PW_STR=['6 · low E','5 · A','4 · D','3 · G','2 · B','1 · high e'],PW_PAIR=['E + A','A + D','D + G','G + B','B + e'];
 const pwNotes=(root,ivs,lo,hi,strs)=>{const o=[];strs.forEach(s=>{for(let f=lo;f<=hi;f++){const iv=mod(OPEN[s]+f-root);if(ivs.includes(iv))o.push({s,f,m:MIDI[s]+f,pc:mod(OPEN[s]+f),iv})}});
@@ -2889,16 +2920,30 @@ const pwSeg=(pos,root,ivs,cfg)=>{
  if(pos==='open')return[{lab:'Open position',pool:pwNotes(root,ivs,0,4,[0,1,2,3,4,5]),lo:0,hi:4,strs:[0,1,2,3,4,5]}];
  if(pos==='one')return[{lab:'String '+PW_STR[cfg.str],pool:pwNotes(root,ivs,0,12,[cfg.str]),lo:0,hi:12,strs:[cfg.str]}];
  if(pos==='two'){const p=pwTwo(root,ivs,cfg.pair);return[{lab:'Strings '+PW_PAIR[cfg.pair],pool:p,lo:0,hi:p.length?Math.max(...p.map(x=>x.f)):12,strs:[cfg.pair,cfg.pair+1]}]}
+ if(pos==='3nps'){const r0=[...Array(12).keys()].find(f=>mod(OPEN[0]+f-root)===0),per=ivs.length>=7?3:2,ps=[];for(let m=MIDI[0]+r0;ps.length<per*6&&m<MIDI[5]+24;m++)if(ivs.includes(mod(m-root)))ps.push(m);
+  const pool=[];ps.forEach((m,i)=>{const s=Math.min(5,Math.floor(i/per)),f=m-MIDI[s];if(f>=0&&f<=22)pool.push({s,f,m,pc:mod(m),iv:mod(m-root)})});
+  return[{lab:'3 notes per string',pool,lo:pool.length?Math.min(...pool.map(x=>x.f)):0,hi:pool.length?Math.max(...pool.map(x=>x.f)):12,strs:[0,1,2,3,4,5]}]}
+ if(pos==='diag'){const ws=[];['C','A','G','E','D'].forEach(id=>shapeWin(id,root).forEach(w=>ws.push({id,w})));ws.sort((a,b)=>a.w[0]-b.w[0]);
+  const r0=[...Array(12).keys()].find(f=>mod(OPEN[0]+f-root)===0);let k=ws.findIndex(x=>r0>=x.w[0]&&r0<=x.w[1]);if(k<0)k=0;k=Math.min(k,ws.length-3);
+  const pool=[];let last=0;[0,1,2].forEach(j=>{const x=ws[k+j];pwNotes(root,ivs,x.w[0],x.w[1],[2*j,2*j+1]).forEach(n=>{if(n.m>last){pool.push(n);last=n.m}})});const fr=pool.findIndex(n=>n.iv===0);if(fr>0)pool.splice(0,fr);
+  if(pool.length>1){const full=[];let pf=pool[0].f;for(let m=pool[0].m;m<=pool[pool.length-1].m;m++){if(!ivs.includes(mod(m-root)))continue;let n=pool.find(x=>x.m===m);if(!n){const p=pwPos(m,pf-2,pf+3,[0,1,2,3,4,5]);if(!p)continue;n={...p,iv:mod(m-root)}}full.push(n);pf=n.f}pool.splice(0,pool.length,...full)}
+  return[{lab:'Connect '+[0,1,2].map(j=>ws[k+j].id).join(' → ')+' shapes',pool,lo:Math.min(...pool.map(x=>x.f)),hi:Math.max(...pool.map(x=>x.f)),strs:[0,1,2,3,4,5]}]}
  if(pos==='all')return pwShapes(root).map(x=>({lab:x.id+' shape',pool:pwNotes(root,ivs,x.w[0],x.w[1],[0,1,2,3,4,5]),lo:x.w[0],hi:x.w[1],strs:[0,1,2,3,4,5]}));
  const w=shapeWin(pos,root)[0];return[{lab:pos+' shape',pool:pwNotes(root,ivs,w[0],w[1],[0,1,2,3,4,5]),lo:w[0],hi:w[1],strs:[0,1,2,3,4,5]}]};
-const pwPat=(n,id)=>{const up=[...Array(n).keys()],dn=[...up].reverse();if(n<2)return up;
+const pwPat=(n,id,pool)=>{const up=[...Array(n).keys()],dn=[...up].reverse();if(n<2)return up;
  const grp=(k)=>{k=Math.min(k,n);const a=[];for(let i=0;i+k<=n;i++)for(let j=0;j<k;j++)a.push(i+j);for(let i=n-1;i-k+1>=0;i--)for(let j=0;j<k;j++)a.push(i-j);return a};
- const walk=(st,sp)=>{const a=[st];let p=st;for(let k=0;k<500;k++){const q=p+sp[k%sp.length];if(q<0||q>n-1)break;a.push(q);p=q}return a};
+ const walk=(st,sp)=>{const a=[st];let p=st;for(let k=0;k<500;k++){const q=p+sp[k%sp.length];if(q<0||q>n-1)break;a.push(q);p=q}return a};if(id==='custom'&&pool&&!pool.steps)pool.steps=null;
  switch(id){case'down':return dn;case'ud':return up.concat(dn.slice(1));case'du':return dn.concat(up.slice(1));case'udu':return up.concat(dn.slice(1),up.slice(1));
-  case'g3':return grp(3);case'g4':return grp(4);
+  case'g3':return grp(3);case'g4':return grp(4);case'g5':return grp(5);case'g6':return grp(6);
+  case'fourths':case'sixths':{const k=id==='fourths'?3:5;if(n<=k)return up.concat(dn.slice(1));const a=[],b=[];for(let i=0;i+k<n;i++)a.push(i,i+k);for(let i=n-1;i-k>=0;i--)b.push(i,i-k);return a.concat(b)}
+  case'oct':{if(!pool)return up;const a=[],b=[];pool.forEach((x,i)=>{const j=pool.findIndex(y=>y.m===x.m+12);if(j>=0)a.push(i,j)});for(let i=n-1;i>=0;i--){const j=pool.findIndex(y=>y.m===pool[i].m-12);if(j>=0)b.push(i,j)}return a.length?a.concat(b):up.concat(dn.slice(1))}
   case'u21':{const a=walk(0,[1,1,-1]),b=walk(n-1,[-1,-1,1]);return a.concat(b.slice(1))}
   case'd21':{const a=walk(n-1,[-1,-1,1]),b=walk(0,[1,1,-1]);return a.concat(b.slice(1))}
   case'thirds':{if(n<3)return up.concat(dn.slice(1));const a=[],b=[];for(let i=0;i+2<n;i++)a.push(i,i+2);for(let i=n-1;i-2>=0;i--)b.push(i,i-2);return a.concat(b)}
+  case'rdir':{let p=0,d=1,last=0;const a=[0],L=Math.max(16,2*n);while(a.length<L){if(p+d<0||p+d>n-1)d=-d;else if(a.length-last>2&&Math.random()<.28){d=-d;last=a.length}p+=d;a.push(p)}return a}
+  case'f4b2':case'f5b3':case'f3221':case'dskip':case'custom':{const sp=id==='custom'?(pool&&pool.steps)||[1,1,-1]:PW_STEPS[id];const a=walk(0,sp),b=walk(n-1,sp.map(x=>-x));return a.concat(b.slice(1))}
+  case'saw3':case'saw5':{const k=id==='saw3'?2:4;if(n<=k)return up.concat(dn.slice(1));const a=[],b=[];for(let i=0;i+k<n;i++)i%2?a.push(i+k,i):a.push(i,i+k);for(let i=n-1;i-k>=0;i--)(n-1-i)%2?b.push(i-k,i):b.push(i,i-k);return a.concat(b)}
+  case'tri3':case'arp7':{const t=id==='tri3'?[0,2,4]:[0,2,4,6],w=t[t.length-1];if(n<=w)return up.concat(dn.slice(1));const a=[],b=[];for(let i=0;i+w<n;i++)t.forEach(x=>a.push(i+x));for(let i=n-1;i-w>=0;i--)t.forEach(x=>b.push(i-x));return a.concat(b)}
   case'rand':{const a=[...up];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}}
  return up};
 /* the list of steps a run goes through */
@@ -2907,78 +2952,124 @@ const pwSteps=(cfg,root,minor)=>{
  let st;
  if(cfg.rt==='ladder')st=[['root','Root'],['tri','Chord tones'],[P,'Pentatonic'],[S,'Scale']].map(([set,l])=>({set,pos:cfg.pos==='all'?'E':cfg.pos,lab:l,rounds:2}));
  else if(cfg.rt==='tour')st=pwShapes(root).map(x=>({set:P,pos:x.id,lab:x.id+' shape',rounds:1}));
- else if(cfg.rt==='strings')st=[0,1,2,3,4,5].map(s=>({set:cfg.set==='follow'?P:cfg.set,pos:'one',str:s,lab:'String '+PW_STR[s],rounds:1}));
+ else if(cfg.rt==='strings')st=[0,1,2,3,4,5].map(s=>({set:PW_CHORDY.includes(cfg.set)?P:cfg.set,pos:'one',str:s,lab:'String '+PW_STR[s],rounds:1}));
+ else if(cfg.rt==='stages')st=[['ud','Up and down'],['rdir','Random direction'],['rand','Random notes'],['thirds','In 3rds'],['g4','Four in a line']].map(([pat,l],i)=>({set:PW_CHORDY.includes(cfg.set)?P:cfg.set,pos:cfg.pos,pat,lab:'Stage '+(i+1)+': '+l,rounds:2}));
  else st=[{set:cfg.set,pos:cfg.pos,lab:'',rounds:cfg.rounds}];
  return st.map(x=>{const c={...cfg,...x},def=PW_SETS.find(y=>y.id===c.set)||PW_SETS[3];
-  return {...c,name:def.n,segs:pwSeg(c.pos,root,c.set==='follow'?[0,1,2,3,4,5,6,7,8,9,10,11]:def.iv(minor),c)}})};
+  return {...c,name:def.n,segs:pwSeg(c.pos,root,PW_CHORDY.includes(c.set)?[0,1,2,3,4,5,6,7,8,9,10,11]:def.iv(minor),c)}})};
 /* one round of notes for a step */
-const pwRound=(st,sel,root)=>{
- if(st.set==='follow'){const ch=diat(sel),seq=PM[st.prog]||PM[1],seg=st.segs[0],lo=st.pos==='all'?0:seg.lo,hi=st.pos==='all'?12:Math.max(seg.hi,lo+4);const out=[];let prev=null;
-  seq.forEach(d=>{const c=ch[d],tones=QI[c.q].map(x=>mod(c.root+x));
-   let cand=pwNotes(c.root,QI[c.q],lo,hi,seg.strs);if(cand.length<3)cand=pwNotes(c.root,QI[c.q],0,12,seg.strs);if(cand.length<3)cand=pwNotes(c.root,QI[c.q],0,12,[0,1,2,3,4,5]);
+const pwWin=(st)=>{const seg=st.segs[0];if(st.pos==='all'||st.pos==='diag'||st.pos==='3nps')return{lo:0,hi:12,strs:seg.strs};return{lo:seg.lo,hi:Math.max(seg.hi,seg.lo+4),strs:seg.strs}};
+const pwRound=(st,sel,root,x)=>{x=x||{};
+ if(st.set==='chrom'){const seg=st.segs[0],strs=seg.strs,base=(st.pos==='open'||st.pos==='one'||st.pos==='two'||st.pos==='3nps'||st.pos==='diag')?1:Math.max(1,seg.lo),p0=base+((x.cs||0)%8);
+  const pool=[];strs.forEach(s=>{for(let f=p0;f<p0+4;f++)pool.push({s,f,m:MIDI[s]+f,pc:mod(OPEN[s]+f),iv:mod(OPEN[s]+f-root),fing:f-p0+1})});pool.sort((a,b)=>a.m-b.m);
+  return pwPat(pool.length,st.pat,pool).map(i=>pool[i])}
+ if(st.set==='follow'||st.set==='follow7'){const ch=diat(sel),seq=PM[st.prog]||PM[1],w=pwWin(st);const out=[];let prev=null;
+  seq.forEach(d=>{const c=ch[d],q7=PW7(c,sel),ivs=st.set==='follow7'?q7.slice(0,4):QI[c.q],tones=ivs.map(v=>mod(c.root+v));
+   let cand=pwNotes(c.root,ivs,w.lo,w.hi,w.strs);if(cand.length<ivs.length)cand=pwNotes(c.root,ivs,0,12,w.strs);if(cand.length<ivs.length)cand=pwNotes(c.root,ivs,0,12,[0,1,2,3,4,5]);
    const rs=cand.filter(x=>x.pc===tones[0]);if(!rs.length)return;
    const r=prev?rs.reduce((a,x)=>Math.abs(x.m-prev)<Math.abs(a.m-prev)?x:a):rs[0];
-   const nx=(m,pc)=>cand.find(x=>x.m>m&&x.pc===pc);const t=nx(r.m,tones[1]),f=t&&nx(t.m,tones[2]);
-   const fig=t&&f?[r,t,f,t]:[r,...cand.filter(x=>x.m>r.m).slice(0,3)];
-   fig.forEach((x,i)=>out.push({...x,iv:mod(x.pc-c.root),ch:i===0?c:null,chn:c}));prev=r.m});
+   const fig=[r];let m=r.m;for(let k=1;k<tones.length;k++){const n=cand.find(y=>y.m>m&&y.pc===tones[k]);if(!n)break;fig.push(n);m=n.m}
+   if(st.set==='follow'&&fig.length===3)fig.push(fig[1]);
+   while(fig.length<4){const n=cand.find(y=>y.m>fig[fig.length-1].m);if(!n)break;fig.push(n)}
+   const nmc=st.set==='follow7'?q7[4]:QS[c.q];
+   fig.forEach((y,i)=>out.push({...y,iv:mod(y.pc-c.root),ch:i===0?{...c,ivs}:null,chn:{...c,nm:nmc}}));prev=r.m});
   return out}
- return st.segs.flatMap(sg=>pwPat(sg.pool.length,st.pat).map(i=>sg.pool[i]))};
+ if(st.set==='target'){const ch=diat(sel),seq=PM[st.prog]||PM[1],w=pwWin(st),sc=sel.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],key=sel.minor?mod(MAJ[sel.i]+9):MAJ[sel.i];
+  const ps=[];for(let m=40;m<=86;m++)if(sc.includes(mod(m-key))&&pwPos(m,w.lo,w.hi,w.strs))ps.push(m);
+  const inW=(m)=>{const p=pwPos(m,w.lo,w.hi,w.strs);return p&&p.f>=w.lo&&p.f<=w.hi};
+  let prev=null;const tg=seq.map(d=>{const c=ch[d],pc=mod(c.root+QI[c.q][1]);let b=null;ps.forEach(m=>{if(mod(m)!==pc)return;const sco=(prev==null?Math.abs(m-ps[Math.floor(ps.length/2)]):Math.abs(m-prev))+(inW(m)?0:30);if(!b||sco<b.s)b={m,s:sco}});prev=b?b.m:prev;return b?b.m:null});
+  const out=[];seq.forEach((d,i)=>{const c=ch[d],a=tg[i],z=tg[(i+1)%tg.length];if(a==null)return;const ia=ps.indexOf(a),iz=ps.indexOf(z),dir=iz>=ia?1:-1;
+   const d2=iz-ia,u=d2>=0?1:-1,line=(Math.abs(d2)>=4?[ia,ia+Math.round(d2/4),ia+Math.round(d2/2),ia+Math.round(d2*3/4)]:[ia,iz+2*u,iz+u,iz-u]).map(k=>ps[Math.max(0,Math.min(ps.length-1,k))]);
+   line.forEach((m,k)=>{const p=pwPos(m,w.lo,w.hi,w.strs);if(p)out.push({...p,iv:mod(m-c.root),ch:k===0?{...c,ivs:QI[c.q]}:null,chn:{...c,nm:QS[c.q]},tgt:k===0})})});
+  return out}
+ return st.segs.flatMap(sg=>{const pl=sg.pool;pl.steps=pwParseSteps(st.steps);return pwPat(pl.length,st.pat,pl).map(i=>pl[i])})};
+const pwParseSteps=(t)=>{const a=String(t||'').match(/[+-]?\d+/g);const v=a?a.map(Number).filter(x=>x&&Math.abs(x)<8):[];return v.length&&v.reduce((p,q)=>p+q,0)>0?v:null};
 
+const pwDroneOn=(r,rt)=>{const c=ctx(),g=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.12,c.currentTime+.6);lp.connect(g);g.connect(MO(c));
+ const base=36+rt;r.drone={g,os:[[0,'sawtooth',.45],[7,'sine',.8],[12,'triangle',.55]].map(([x,t,a])=>{const o=c.createOscillator(),og=c.createGain();o.type=t;o.frequency.value=mf(base+x);og.gain.value=a;o.connect(og);og.connect(lp);o.start();return {o,x}})}};
+const pwDroneTo=(r,rt,at)=>{if(!r.drone)return;r.drone.os.forEach(({o,x})=>o.frequency.setTargetAtTime(mf(36+rt+x),at,.03))};
+const pwDroneOff=(r)=>{if(!r.drone)return;const c=ctx(),d=r.drone;r.drone=null;d.g.gain.cancelScheduledValues(c.currentTime);d.g.gain.setValueAtTime(d.g.gain.value,c.currentTime);d.g.gain.linearRampToValueAtTime(0,c.currentTime+.3);d.os.forEach(({o})=>o.stop(c.currentTime+.35))};
 function PlayWithMe({sel}){
  const mic=useMicG();
  const [cfg,setCfgS]=useState(()=>({...PW_DEF,...LJ('fl-pwm',{})}));
+ const [tab,setTab]=useState('notes'),[best,setBest]=useState(()=>LJ('fl-pwbest',{}));
  const root=sel.minor?mod(MAJ[sel.i]+9):MAJ[sel.i],minor=!!sel.minor;
  const steps=useMemo(()=>pwSteps(cfg,root,minor),[cfg,root,minor]);
  const [ui,setUi]=useState({run:false,cur:-1,notes:[],serial:0,step:0,round:0,phase:'',cnt:0,bpm:cfg.bpm,msg:''});
  const [jd,setJd]=useState({}),[sc,setSc]=useState({hit:0,n:0,errs:[],last:null}),[res,setRes]=useState(null),[nudge]=useState(()=>{try{return +localStorage.getItem('fl-nudge')||0}catch(e){return 0}});
  const R=useRef({on:false}),B=useRef(cfg.bpm),SC=useRef(sc),neckRef=useRef(null);SC.current=sc;
  const preview=useMemo(()=>pwRound(steps[0],sel,root),[steps,sel.i,sel.minor]);
- const stop=(fin)=>{const r=R.current;if(!r.on)return;r.on=false;clearInterval(r.sch);(r.tm||[]).forEach(clearTimeout);hush('pw');
+ const stop=(fin)=>{const r=R.current;if(!r.on)return;r.on=false;clearInterval(r.sch);(r.tm||[]).forEach(clearTimeout);hush('pw');pwDroneOff(r);
   const s=SC.current;setRes({n:s.n,hit:s.hit,acc:s.n?Math.round(100*s.hit/s.n):0,avg:s.errs.length?Math.round(s.errs.reduce((a,b)=>a+b,0)/s.errs.length):null,bpm:B.current,fin:!!fin,mic:r.mic});
   setUi(u=>({...u,run:false,cur:-1,phase:'',msg:''}))};
- const setCfg=(p)=>{stop();setRes(null);setCfgS(c=>{const n={...c,...p};LS('fl-pwm',n);return n})};
+ const setCfg=(p)=>{stop();setRes(null);setCfgS(c=>{const n={...c,...p};if(!p.pre&&('set' in p||'pos' in p||'pat' in p||'rt' in p))n.pre='own';LS('fl-pwm',n);return n})};
+ const pickPre=(id)=>{const x=PW_PRE.find(q=>q[0]===id);setCfg({...x[2],pre:id})};
+ const exKey=(st)=>[st.set,st.pos,st.set==='chrom'||PW_CHORDY.includes(st.set)?'':st.pat,cfg.feel,cfg.feel==='straight'?st.npb:'',st.mode].join('|');
  const setBpm=(v)=>{B.current=v;if(R.current.on)setUi(u=>({...u,bpm:v}));setCfgS(c=>{const n={...c,bpm:v};LS('fl-pwm',n);return n})};
  const later=(ms,fn)=>{const r=R.current,id=setTimeout(()=>{if(r.on)fn()},Math.max(0,ms));r.tm.push(id);if(r.tm.length>400)r.tm.splice(0,200)};
- const mark=(e)=>{setJd(j=>({...j,[e.key]:e.st}));
+ const mark=(e)=>{const rr=R.current.rs&&R.current.rs[e.serial];if(rr){rr.n++;if(e.st==='hit')rr.hit++}setJd(j=>({...j,[e.key]:e.st}));
   setSc(s=>({hit:s.hit+(e.st==='hit'?1:0),n:s.n+1,errs:e.st==='hit'?[...s.errs,e.err].slice(-200):s.errs,last:e}))};
  const start=()=>{const c=ctx();try{c.resume()}catch(e){}hush('pw');setRes(null);setJd({});setSc({hit:0,n:0,errs:[],last:null});
   B.current=cfg.bpm;
-  const r=R.current={on:true,sch:0,tm:[],q:[],next:c.currentTime+.25,stepI:0,roundI:0,serial:0,J:[],first:true,ac0:c.currentTime,pf0:performance.now(),lat:(c.outputLatency||c.baseLatency||0)*1000,mic:mic.on,done:false};
+  const r=R.current={on:true,sch:0,tm:[],q:[],next:c.currentTime+.25,stepI:0,roundI:0,serial:0,J:[],first:true,ac0:c.currentTime,pf0:performance.now(),lat:(c.outputLatency||c.baseLatency||0)*1000,mic:mic.on,done:false,rs:{},used:0,cleanN:0,kc:0};
+  if(cfg.drone)pwDroneOn(r,root);
   const toPerf=(at)=>r.pf0+(at-r.ac0)*1000+r.lat;
   const build=()=>{/* returns false when finished */
-   const st=steps[r.stepI];if(!st)return false;
-   const sd=60/B.current/st.npb,beat=60/B.current,t0=r.next,ev=[],serial=++r.serial,notes=pwRound(st,sel,root);
+   if(!steps[r.stepI])return false;
+   if(cfg.keym==='all12'&&cfg.rt==='custom'&&r.kc>=12)return false;
+   /* smart speed + best clean tempo, from the latest fully judged round */
+   {let sel2=null;Object.keys(r.rs).forEach(k=>{const x=r.rs[k];if(+k>r.used&&x.total>0&&x.n>=x.total)sel2=+k});
+    if(sel2){r.used=sel2;const x=r.rs[sel2],acc=x.hit/x.total;
+     if(acc>=.9){const b=LJ('fl-pwbest',{});if(!b[x.ek]||x.bpm>b[x.ek]){b[x.ek]=x.bpm;LS('fl-pwbest',b);setBest(b)}}
+     if(cfg.speed==='smart'){if(acc>=.9){r.cleanN++;if(r.cleanN>=(cfg.clean||2)){B.current=Math.min(220,B.current+5);r.cleanN=0}}else{r.cleanN=0;if(acc<.7)B.current=Math.max(30,B.current-5)}}}}
+   const ks=r.ks||0,rt=mod(root+ks),sl=ks?pwSel(sel,ks):sel,st=ks?pwSteps(cfg,rt,minor)[r.stepI]:steps[r.stepI];
+   const feel=cfg.feel||'straight',npb=feel==='68'?3:feel==='swing'?2:st.npb,bar=feel==='68'?2:4;
+   const beat=60/B.current,sd=beat/npb,t0=r.next,ev=[],serial=++r.serial,notes=pwRound(st,sl,rt,{cs:r.cs||0});
+   const tm=(k)=>{const b=Math.floor(k/npb),j=k%npb;return b*beat+(feel==='swing'&&j===1?beat*2/3:j*sd)};
+   const back=cfg.back||'click';
+   const clicks=(T,beats)=>{for(let b=0;b<beats;b++){const at=T+b*beat,bb=b%bar;
+     if(back==='click'){ev.push({at,k:'clk',lv:bb===0?2:1});if(feel==='68')for(let j=1;j<3;j++)ev.push({at:at+j*sd,k:'clk',lv:0})}
+     else{const kick=feel==='68'?bb===0:(bb===0||bb===2),snare=feel==='68'?bb===1:(bb===1||bb===3);if(kick)ev.push({at,k:'drum',d:'k'});if(snare)ev.push({at,k:'drum',d:'s'});
+      for(let j=0;j<(feel==='68'?3:2);j++)ev.push({at:feel==='swing'&&j===1?at+beat*2/3:at+j*(feel==='68'?sd:beat/2),k:'drum',d:'h'});
+      if(back==='band'&&(bb===0||(feel!=='68'&&bb===2))){const nn=notes[Math.min(notes.length-1,b*npb)]||null,ch=nn&&nn.chn;ev.push({at,k:'bass',m:36+mod((ch?ch.root:rt)-0)})}}}};
    if(!notes.length)return false;
    let pre=0;
    if(r.first&&cfg.cnt){for(let b=0;b<4;b++)ev.push({at:t0+b*beat,k:'cnt',n:4-b});pre=4*beat}
-   else if(!r.first&&r.roundI===0){for(let b=0;b<4;b++)ev.push({at:t0+b*beat,k:'rest',n:4-b});pre=4*beat}
+   else if(!r.first&&r.roundI===0){const rl=cfg.keym==='all12'&&cfg.rt==='custom'?'Next key: '+(PW_FLAT.includes(rt)?FL:SH)[rt]+(minor?' minor':' major'):'';for(let b=0;b<4;b++)ev.push({at:t0+b*beat,k:'rest',n:4-b,rl});pre=4*beat}
    r.first=false;
    const T0=t0+pre,W=Math.min(220,Math.max(100,sd*500));r.W=W;
-   if(st.mode==='echo'){const ch=4*st.npb,nc=Math.ceil(notes.length/ch);
+   if(st.mode==='echo'){const ch=bar*npb,nc=Math.ceil(notes.length/ch);
     for(let c2=0;c2<nc;c2++){const base=c2*2*ch;
-     for(let j=0;j<ch&&c2*ch+j<notes.length;j++){const k=c2*ch+j;ev.push({at:T0+(base+j)*sd,k:'note',i:k,play:true,judge:false,ph:'listen'});ev.push({at:T0+(base+ch+j)*sd,k:'note',i:k,play:false,judge:true,ph:'you'})}}
-    const slots=nc*2*ch;for(let b=0;b<slots/st.npb;b++)ev.push({at:T0+b*beat,k:'clk',lv:b%4===0?2:1});r.next=T0+slots*sd}
-   else{notes.forEach((n,k)=>ev.push({at:T0+k*sd,k:'note',i:k,play:st.mode!=='click',judge:true,ph:'play'}));
-    const beats=Math.ceil(notes.length/st.npb);for(let b=0;b<beats;b++)ev.push({at:T0+b*beat,k:'clk',lv:b%4===0?2:1});r.next=T0+beats*beat}
+     for(let j=0;j<ch&&c2*ch+j<notes.length;j++){const k=c2*ch+j;ev.push({at:T0+tm(base+j),k:'note',i:k,play:true,judge:false,ph:'listen'});ev.push({at:T0+tm(base+ch+j),k:'note',i:k,play:false,judge:true,ph:'you'})}}
+    const beats=nc*2*bar;clicks(T0,beats);r.next=T0+beats*beat}
+   else{notes.forEach((n,k)=>ev.push({at:T0+tm(k),k:'note',i:k,play:st.mode!=='click',judge:true,ph:'play'}));
+    const beats=Math.ceil(notes.length/npb);clicks(T0,beats);r.next=T0+beats*beat}
    ev.sort((a,b)=>a.at-b.at||(a.k==='clk'?-1:1));
-   const stepI=r.stepI,roundI=r.roundI,bpm=B.current;
-   later((t0-ctx().currentTime)*1000,()=>{setUi(u=>({...u,run:true,notes,serial,step:stepI,round:roundI,bpm,cur:-1,phase:pre?'':'play',msg:''}));
+   const stepI=r.stepI,roundI=r.roundI,bpm=B.current,stx=st,kcI=r.kc;
+   if(r.mic)r.rs[serial]={hit:0,n:0,total:ev.filter(e=>e.k==='note'&&e.judge).length,bpm,ek:exKey(st)};
+   if(r.drone&&ks!==(r.dks||0)){pwDroneTo(r,rt,t0);r.dks=ks}
+   later((t0-ctx().currentTime)*1000,()=>{setUi(u=>({...u,run:true,notes,serial,step:stepI,round:roundI,bpm,rt,st:stx,kc:kcI,cur:-1,phase:pre?'':'play'}));
     const el=neckRef.current&&neckRef.current.querySelector('.scroll');if(el){const lo=Math.min(...notes.map(x=>x.f)),VW=GX0+Math.min(22,Math.max(12,...notes.map(x=>x.f+1)))*GW+24;el.scrollTo({left:Math.max(0,(gfx(lo)-60)/VW*el.scrollWidth),behavior:'smooth'})}});
    ev.forEach(e=>{e.serial=serial;e.note=e.k==='note'?notes[e.i]:null;e.dur=Math.min(1.3,sd*1.7)});
    r.q.push(...ev);
    /* advance round / step */
-   r.roundI++;const lim=st.rounds||0;
+   r.roundI++;const lim=cfg.keym==='all12'&&cfg.rt==='custom'?0:(st.rounds||0);
    if(lim&&r.roundI>=lim){r.roundI=0;r.stepI++}
-   if(cfg.speed)B.current=Math.min(220,B.current+5);
+   if(cfg.speed===true)B.current=Math.min(220,B.current+5);
+   if(cfg.keym&&cfg.keym!=='same'){r.ks=(r.ks||0)+(PW_KSTEP[cfg.keym]||(1+rnd(11)));r.kc++}
+   if(cfg.keym==='all12'&&cfg.rt==='custom'){r.roundI=0;r.stepI=0}
+   if(st.set==='chrom')r.cs=(r.cs||0)+1;
    return true};
   const tick=()=>{if(!r.on)return;const now=c.currentTime,pnow=performance.now();
    while(true){if(!r.q.length){if(r.done)break;if(!build()){r.done=true;const endMs=(r.next-now)*1000+700;later(endMs,()=>stop(true));break}}
     const e=r.q[0];if(e.at>now+.15)break;r.q.shift();const T=e.at-now,ms=T*1000+r.lat;
-    if(e.k==='cnt'||e.k==='rest'){clk2(Math.max(0,T),e.n===4?2:1);later(ms,()=>setUi(u=>({...u,phase:e.k,cnt:e.n})))}
+    if(e.k==='cnt'||e.k==='rest'){clk2(Math.max(0,T),e.n===4?2:1);later(ms,()=>setUi(u=>({...u,phase:e.k,cnt:e.n,msg:e.rl||''})))}
     else if(e.k==='clk')clk2(Math.max(0,T),e.lv);
+    else if(e.k==='drum')drum(e.d,Math.max(0,T));
+    else if(e.k==='bass'){VTAG='pw';try{pluck(e.m,Math.max(0,T),Math.min(1.6,60/B.current*1.8),.3)}finally{VTAG=null}}
     else if(e.k==='note'){const n=e.note;
-     if(e.play){VTAG='pw';try{if(n.ch&&cfg.mode!=='click')strumChord(QI[n.ch.q].map(x=>48+n.ch.root+x),Math.max(0,T),.09,'D',Math.min(2.4,e.dur*4));pluck(n.m,Math.max(0,T),e.dur,.26)}finally{VTAG=null}}
-     if(e.judge&&r.mic)r.J.push({key:e.serial+':'+e.i,ti:toPerf(e.at),pc:n.pc,st:null});
+     if(e.play){VTAG='pw';try{if(n.ch&&cfg.mode!=='click')strumChord((n.ch.ivs||QI[n.ch.q]).map(x=>48+n.ch.root+x),Math.max(0,T),.09,'D',Math.min(2.4,e.dur*4));pluck(n.m,Math.max(0,T),e.dur,.26)}finally{VTAG=null}}
+     if(e.judge&&r.mic)r.J.push({key:e.serial+':'+e.i,serial:e.serial,ti:toPerf(e.at),pc:n.pc,st:null});
      later(ms,()=>setUi(u=>u.serial===e.serial?{...u,cur:e.i,phase:e.ph}:u))}}
    /* close the window on notes nobody played */
    const W=r.W||150;r.J.forEach(j=>{if(!j.st&&pnow>j.ti+W+260){j.st='miss';mark(j)}else if(j.st==='wrong'&&!j.fin&&pnow>j.ti+W+260){j.fin=true;mark(j)}});
@@ -2987,7 +3078,7 @@ function PlayWithMe({sel}){
  const nkey=preview.map(x=>x.s+'.'+x.f).join();
  useEffect(()=>{if(R.current.on)return;const el=neckRef.current&&neckRef.current.querySelector('.scroll');if(!el||!preview.length)return;const lo=Math.min(...preview.map(x=>x.f)),VW=GX0+Math.min(22,Math.max(12,...preview.map(x=>x.f+1)))*GW+24;el.scrollLeft=Math.max(0,(gfx(lo)-60)/VW*el.scrollWidth)},[nkey]);
  const setRef=useRef(null);
- useEffect(()=>{const el=setRef.current;if(!el)return;el.querySelectorAll('.scrollx').forEach(r=>{const on=r.querySelector('.b.on');if(on){const d=on.getBoundingClientRect(),q=r.getBoundingClientRect();if(d.right>q.right||d.left<q.left)r.scrollLeft+=d.left-q.left-12}})},[]);
+ useEffect(()=>{const el=setRef.current;if(!el)return;el.querySelectorAll('.scrollx').forEach(r=>{const on=r.querySelector('.b.on');if(on){const d=on.getBoundingClientRect(),q=r.getBoundingClientRect();if(d.right>q.right||d.left<q.left)r.scrollLeft+=d.left-q.left-12}})},[tab,cfg.pre]);
  useEffect(()=>()=>{const r=R.current;r.on=false;clearInterval(r.sch);(r.tm||[]).forEach(clearTimeout);hush('pw')},[]);
  useEffect(()=>{if(!mic.onset)return;const prev=mic.onset.current;mic.onset.current=(t)=>{R.current.ons=t};return()=>{mic.onset.current=prev}},[mic.onset]);
  useEffect(()=>{const r=R.current;if(!r.on||!mic.heard)return;r.mic=true;const now=performance.now();let T=(r.ons&&now-r.ons<350)?r.ons:now-90;T-=nudge;const W=r.W||150,pc=mic.heard.pc;
@@ -2996,11 +3087,11 @@ function PlayWithMe({sel}){
   let nb=null,nd=1e9;r.J.forEach(j=>{if(j.st)return;const d=Math.abs(T-j.ti);if(d<=W&&d<nd){nb=j;nd=d}});
   if(nb){nb.st='wrong';nb.got=pc;setJd(x=>({...x,[nb.key]:'wrong'}));setSc(s=>({...s,last:nb}))}},[mic.heard]);
  /* view */
- const st=steps[Math.min(ui.run?ui.step:0,steps.length-1)];
+ const st=(ui.run&&ui.st)||steps[Math.min(ui.run?ui.step:0,steps.length-1)],rootV=ui.run&&ui.rt!=null?ui.rt:root;
  const mset=PW_MINS.includes(st.set)||(minor&&(st.set==='tri'||st.set==='sev'||st.set==='root'));
- const flats=st.set==='follow'?sel.i>=7:PW_FLAT.includes(mset?mod(root+3):root),nm=(pc)=>(flats?FL:SH)[mod(pc)];
+ const flats=PW_CHORDY.includes(st.set)?PW_FLAT.includes(mod(rootV+(minor?3:0))):PW_FLAT.includes(mset?mod(rootV+3):rootV),nm=(pc)=>(flats?FL:SH)[mod(pc)];
  const notes=ui.run&&ui.notes.length?ui.notes:preview,cur=ui.run?ui.cur:-1,cn=cur>=0?notes[cur]:null,nx=cur>=0&&cur+1<notes.length?notes[cur+1]:(ui.run?null:notes[0]);
- const lab=(n)=>n?(cfg.lab==='deg'?PW_DEG[n.iv]:nm(n.pc)):'';
+ const lab=(n)=>n?(n.fing&&cfg.lab==='deg'?String(n.fing):cfg.lab==='deg'?PW_DEG[n.iv]:nm(n.pc)):'';
  const stat=(i)=>jd[ui.serial+':'+i];
  const seen=new Map();notes.forEach((n,i)=>{const k=n.s+','+n.f;if(!seen.has(k))seen.set(k,{n,i})});
  const dots=[...seen.values()].map(({n})=>{const isC=cn&&cn.s===n.s&&cn.f===n.f,isN=nx&&nx.s===n.s&&nx.f===n.f;
@@ -3009,47 +3100,65 @@ function PlayWithMe({sel}){
  const maxF=Math.min(22,Math.max(12,...notes.map(n=>n.f+1)));
  const lane=[];if(notes.length){const a=Math.max(0,(cur<0?0:cur)-2);for(let i=a;i<Math.min(notes.length,a+9);i++)lane.push(i)}
  const last=sc.last,acc=sc.n?Math.round(100*sc.hit/sc.n):null,avg=sc.errs.length?Math.round(sc.errs.reduce((a,b)=>a+b,0)/sc.errs.length):null;
- const phaseTxt=!ui.run?'Press Start':ui.phase==='cnt'?'Count in: '+ui.cnt:ui.phase==='rest'?'Next: '+(st.lab||st.name)+' · '+ui.cnt:ui.phase==='listen'?'Listen':ui.phase==='you'?'Your turn':ui.phase==='play'?'Play along':'Get ready';
- const sum=(st.lab?st.lab+' · ':'')+st.name+' · '+(st.set==='follow'?(PM[cfg.prog]||PM[1]).map(d=>diat(sel)[d].num).join(' – '):st.segs.map(x=>x.lab).join(', ')+' · '+(PW_PAT.find(p=>p[0]===st.pat)||PW_PAT[0])[1]);
+ const phaseTxt=!ui.run?'Press Start':ui.phase==='cnt'?'Count in: '+ui.cnt:ui.phase==='rest'?(ui.msg||'Next: '+(st.lab||st.name))+' · '+ui.cnt:ui.phase==='listen'?'Listen':ui.phase==='you'?'Your turn':ui.phase==='play'?'Play along':'Get ready';
+ const sum=(cfg.keym&&cfg.keym!=='same'?nm(rootV)+(minor?' minor':' major')+' · ':'')+(cfg.feel==='68'?'6/8 · ':cfg.feel==='swing'?'Swing · ':'')+(st.lab?st.lab+' · ':'')+st.name+' · '+(PW_CHORDY.includes(st.set)?(PM[cfg.prog]||PM[1]).map(d=>diat(sel)[d].num).join(' – '):(st.lab&&st.segs.length===1&&st.segs[0].lab.toLowerCase()===st.lab.toLowerCase()?'':st.segs.map(x=>x.lab).join(', '))+(st.set==='chrom'?'':' · '+pwPatName(st.pat))).replace(/ · ( · )/g,'$1');
  const routine=cfg.rt!=='custom',ctlSet=cfg.rt==='ladder'||cfg.rt==='tour',ctlPos=cfg.rt==='tour'||cfg.rt==='strings';
- const row=(label,items,val,key,dis)=>html`<div className="pwrow"><span className="pwl">${label}</span><div className="row scrollx" style=${{margin:0}}>${items.map(([k,t])=>Bx(val===k,()=>setCfg({[key]:k}),t,null,dis))}</div></div>`;
+ const row=(label,items,val,key,dis)=>html`<div className="pwrow" key=${label}><span className="pwl">${label}</span><div className="row scrollx" style=${{margin:0}}>${items.map(([k,t])=>Bx(val===k,()=>setCfg({[key]:k}),t,null,dis))}</div></div>`;
  return html`<div>
   <${MicCard} mic=${mic}/>
   <div className="card pwplay">
    <div className="eye">${sum}</div>
    <div className="pwtop">
-    <div className="pwbig"><b className=${cn&&stat(cur)==='hit'?'ok':cn&&(stat(cur)==='miss'||stat(cur)==='wrong')?'bad':''}>${cn?lab(cn):ui.run?'·':lab(notes[0])||'—'}</b><span>${cn?(cfg.lab==='deg'?nm(cn.pc):PW_DEG[cn.iv]):''}${cn&&cn.chn?' · over '+nm(cn.chn.root)+QS[cn.chn.q]:''}</span></div>
+    <div className="pwbig"><b className=${cn&&stat(cur)==='hit'?'ok':cn&&(stat(cur)==='miss'||stat(cur)==='wrong')?'bad':''}>${cn?lab(cn):ui.run?'·':lab(notes[0])||'—'}</b><span>${cn?(cfg.lab==='deg'?nm(cn.pc):PW_DEG[cn.iv]):''}${cn&&cn.fing?' · finger '+cn.fing:''}${cn&&cn.chn?' · over '+nm(cn.chn.root)+(cn.chn.nm!=null?cn.chn.nm:QS[cn.chn.q]):''}${cn&&cn.tgt?' · target':''}</span></div>
     <div className="pwside"><div className=${'pwph'+(ui.phase==='you'?' you':'')}>${phaseTxt}</div>
-     <div className="mu">${ui.run?(steps.length>1?'Step '+(ui.step+1)+' of '+steps.length+' · ':'')+'Round '+(ui.round+1)+((st.rounds||0)?' of '+st.rounds:'')+' · '+ui.bpm+' BPM':nx?'First note: '+lab(nx):''}</div>
+     <div className="mu">${ui.run?(steps.length>1?'Step '+(ui.step+1)+' of '+steps.length+' · ':'')+(cfg.keym==='all12'&&cfg.rt==='custom'?'Key '+((ui.kc||0)+1)+' of 12':'Round '+(ui.round+1)+((st.rounds||0)?' of '+st.rounds:''))+' · '+ui.bpm+' BPM':nx?'First note: '+lab(nx):''}</div>
      ${nx&&ui.run&&html`<div className="mu">Next: <b style=${{color:'var(--tx)'}}>${lab(nx)}</b></div>`}</div></div>
    <div className="pwlane">${lane.map(i=>{const s=stat(i);return html`<span key=${i} className=${'pwn'+(i===cur?' cur':'')+(s==='hit'?' hit':s==='miss'||s==='wrong'?' miss':'')}>${lab(notes[i])}</span>`})}</div>
    <div ref=${neckRef}><${Neck} max=${maxF}>${dots}<//></div>
    <div className="row" style=${{alignItems:'center'}}>${ui.run?Bx(false,()=>stop(false),'■ Stop','stop'):Bx(false,start,res?'▶ Again':'▶ Start','go')}
-    <button className="b" aria-label="Slower" onClick=${()=>setBpm(Math.max(30,(ui.run?B.current:cfg.bpm)-5))}>−5</button><span className="big" style=${{minWidth:64,textAlign:'center'}}>${ui.run?ui.bpm:cfg.bpm}</span><button className="b" aria-label="Faster" onClick=${()=>setBpm(Math.min(220,(ui.run?B.current:cfg.bpm)+5))}>+5</button><span className="mu">BPM</span></div>
-   ${mic.on?html`<div className="fb" style=${{color:last?(last.st==='hit'?'var(--ok)':'var(--bad)'):'var(--mu)',minHeight:24}}>${last?(last.st==='hit'?'Hit · '+(Math.abs(last.err)<25?'right on time':Math.abs(last.err)+' ms '+(last.err<0?'early':'late')):last.st==='wrong'?'You played '+nm(last.got):'Missed one'):'Play along. Any octave counts. Use headphones in Together mode.'}</div>
-    ${sc.n>0&&html`<div className="mu">${sc.hit} of ${sc.n} notes · ${acc}%${avg!=null?' · timing '+(Math.abs(avg)<15?'on time':Math.abs(avg)+' ms '+(avg<0?'early':'late')):''}</div>`}`
+    <button className="b" aria-label="Slower" onClick=${()=>setBpm(Math.max(30,(ui.run?B.current:cfg.bpm)-5))}>−5</button><span className="big" style=${{minWidth:64,textAlign:'center'}}>${ui.run?ui.bpm:cfg.bpm}</span><button className="b" aria-label="Faster" onClick=${()=>setBpm(Math.min(220,(ui.run?B.current:cfg.bpm)+5))}>+5</button><span className="mu">BPM</span>${best[exKey(st)]?html`<span className="pwbest">Best clean: ${best[exKey(st)]}</span>`:''}</div>
+   ${mic.on?html`<div><div className="fb" style=${{color:last?(last.st==='hit'?'var(--ok)':'var(--bad)'):'var(--mu)',minHeight:24}}>${last?(last.st==='hit'?'Hit · '+(Math.abs(last.err)<25?'right on time':Math.abs(last.err)+' ms '+(last.err<0?'early':'late')):last.st==='wrong'?'You played '+nm(last.got):'Missed one'):'Play along. Any octave counts. Use headphones in Together mode.'}</div>
+    ${sc.n>0&&html`<div className="mu">${sc.hit} of ${sc.n} notes · ${acc}%${avg!=null?' · timing '+(Math.abs(avg)<15?'on time':Math.abs(avg)+' ms '+(avg<0?'early':'late')):''}</div>`}</div>`
    :html`<div className="mu">Turn on guitar input above to get scored. You can also just play along.</div>`}
    ${res&&!ui.run&&html`<div className="pwres"><b>${res.fin?'Done!':'Stopped.'}</b> ${res.n?res.hit+' of '+res.n+' notes ('+res.acc+'%)'+(res.avg!=null?', timing '+(Math.abs(res.avg)<15?'on time':Math.abs(res.avg)+' ms '+(res.avg<0?'early':'late')):''):res.mic?'No notes heard.':'Turn on guitar input to get a score next time.'} · ended at ${res.bpm} BPM.${res.n?(res.acc>=90?' Clean. Try +5 BPM.':res.acc<70?' Try 10 BPM slower.':''):''}</div>`}
   </div>
   <div className="card" ref=${setRef}><h2>Set up the exercise</h2>
-   ${row('Routine',PW_RT,cfg.rt,'rt')}
-   ${routine&&html`<div className="mu" style=${{margin:'-2px 0 6px'}}>${cfg.rt==='ladder'?'Root, then chord tones, then pentatonic, then the full scale, 2 rounds each, in the shape you pick.':cfg.rt==='tour'?'Pentatonic in each CAGED shape, from low on the neck to high.':'Your notes on each string, from the low E to the high e.'}</div>`}
-   ${!ctlSet&&row('Notes',PW_SETS.map(x=>[x.id,x.n]),cfg.set,'set')}
-   ${cfg.set==='follow'&&!ctlSet&&row('Chords',PM.map((p,k)=>[k,p.map(d=>diat(sel)[d].num).join(' – ')]),cfg.prog,'prog')}
-   ${!ctlPos&&row('Where',cfg.rt==='ladder'?PW_POS.filter(p=>p[0]!=='all'):PW_POS,cfg.pos,'pos')}
-   ${!ctlPos&&cfg.pos==='one'&&row('String',PW_STR.map((t,i)=>[i,t]),cfg.str,'str')}
-   ${!ctlPos&&cfg.pos==='two'&&row('Strings',PW_PAIR.map((t,i)=>[i,t]),cfg.pair,'pair')}
-   ${cfg.set!=='follow'&&row('Pattern',PW_PAT,cfg.pat,'pat')}
-   ${row('Notes per beat',PW_NPB,cfg.npb,'npb')}
-   ${row('How',PW_MODE.map(x=>[x[0],x[1]]),cfg.mode,'mode')}
-   <div className="mu" style=${{margin:'-2px 0 6px'}}>${(PW_MODE.find(x=>x[0]===cfg.mode)||PW_MODE[0])[2]}</div>
-   ${!routine&&row('Rounds',[[1,'1'],[2,'2'],[4,'4'],[0,'Nonstop']],cfg.rounds,'rounds')}
-   <details className="micset"><summary>More options</summary>
-    ${row('Speed trainer',[[false,'Off'],[true,'+5 BPM each round']],cfg.speed,'speed')}
-    ${row('Labels',[['name','Note names'],['deg','Degrees']],cfg.lab,'lab')}
-    ${row('Count-in',[[true,'On'],[false,'Off']],cfg.cnt,'cnt')}
-    <div className="mu">Key comes from the top bar (now ${nm(root)} ${minor?'minor':'major'}). Sound uses the Piano/Guitar choice at the top. Timing uses the sync nudge from Beat trainer.</div>
-   </details>
+   <div className="pwrow"><span className="pwl">Quick start</span><div className="row scrollx" style=${{margin:0}}>${PW_PRE.map(([k,t])=>Bx((cfg.pre||'own')===k,()=>pickPre(k),t))}</div></div>
+   <div className="mu" style=${{margin:'-2px 0 10px'}}>${(PW_PRE.find(x=>x[0]===(cfg.pre||'own'))||PW_PRE[0])[3]}</div>
+   <div className="pwtabs" role="tablist">${[['notes','Notes'],['where','Where'],['pattern','Pattern'],['timing','Timing'],['sound','Sound']].map(([k,t])=>html`<button key=${k} role="tab" aria-selected=${tab===k} className=${'pwtab'+(tab===k?' on':'')} onClick=${()=>setTab(k)}>${t}</button>`)}</div>
+   <div className="pwpane">
+   ${tab==='notes'&&(ctlSet?html`<div className="mu">${cfg.rt==='ladder'?'The Ladder picks the notes: root, chord tones, pentatonic, then the scale.':'The Shape tour uses the pentatonic.'} Pick "My own" in Quick start to choose notes yourself.</div>`:html`<div>
+     ${row('Chord tones',PW_SETS.filter(x=>['root','tri','sev'].includes(x.id)).map(x=>[x.id,x.n]),cfg.set,'set')}
+     ${row('Scales',PW_SETS.filter(x=>['majpent','minpent','blues','major','minor','mix','dor','harm'].includes(x.id)).map(x=>[x.id,x.n]),cfg.set,'set')}
+     ${row('Over chords',PW_SETS.filter(x=>PW_CHORDY.includes(x.id)).map(x=>[x.id,x.n]),cfg.set,'set')}
+     ${row('Warm-up',[['chrom','Chromatic 1-2-3-4']],cfg.set,'set')}
+     ${PW_CHORDY.includes(cfg.set)&&row('Chords',PM.map((p,k)=>[k,p.map(d=>diat(sel)[d].num).join(' – ')]),cfg.prog,'prog')}
+     ${(cfg.set==='chrom'||cfg.set==='target')&&html`<div className="mu">${cfg.set==='chrom'?'One finger per fret: 1-2-3-4 on each string. Moves up a fret every round.':'Lands on the 3rd of each chord on the beat, then walks through the scale to the next chord.'}</div>`}</div>`)}
+   ${tab==='where'&&(ctlPos?html`<div className="mu">${cfg.rt==='tour'?'The Shape tour moves through all 5 shapes for you.':'String by string goes through all 6 strings for you.'} Pick "My own" in Quick start to choose a place.</div>`:html`<div>
+     ${row('Shapes',PW_POS.filter(p=>['C','A','G','E','D'].includes(p[0])||(p[0]==='all'&&cfg.rt!=='ladder')).sort((a,b)=>'CAGEDall'.indexOf(a[0])-'CAGEDall'.indexOf(b[0])),cfg.pos,'pos')}
+     ${row('Across',PW_POS.filter(p=>['open','3nps','diag','one','two'].includes(p[0])),cfg.pos,'pos')}
+     ${cfg.pos==='one'&&row('String',PW_STR.map((t,i)=>[i,t]),cfg.str,'str')}
+     ${cfg.pos==='two'&&row('Strings',PW_PAIR.map((t,i)=>[i,t]),cfg.pair,'pair')}</div>`)}
+   ${tab==='pattern'&&(PW_CHORDY.includes(cfg.set)?html`<div className="mu">Over chords, the notes follow each chord, so there is no pattern to pick.</div>`:cfg.rt==='stages'?html`<div className="mu">Scale in 5 stages changes the pattern for you each stage.</div>`:html`<div>
+     ${PW_PATG.map(([g,ids])=>row(g,ids.map(id=>[id,pwPatName(id)]),cfg.pat,'pat'))}
+     ${cfg.pat==='custom'&&html`<div><div className="pwrow"><span className="pwl">My steps</span><input className="ti" aria-label="My steps" value=${cfg.steps||''} placeholder="+1 +1 -1" onChange=${e=>setCfg({steps:e.target.value})} style=${{flex:1,minWidth:0}}/></div>
+      <div className="mu">Steps through the scale, repeated. +1 = next note up, −1 = one back, +2 = skip one. Example: +1 +1 +1 −2.${pwParseSteps(cfg.steps)?'':' (Needs to move up overall.)'}</div></div>`}</div>`)}
+   ${tab==='timing'&&html`<div>
+     ${row('Feel',PW_FEEL,cfg.feel||'straight','feel')}
+     ${(cfg.feel||'straight')==='straight'?row('Per beat',PW_NPB,cfg.npb,'npb'):html`<div className="mu" style=${{margin:'-2px 0 8px'}}>${cfg.feel==='68'?'6/8: 3 notes per beat, 2 beats per bar (ONE-two-three FOUR-five-six).':'Swing: 2 notes per beat, the second one late (long-short).'}</div>`}
+     ${!routine&&cfg.keym!=='all12'&&row('Rounds',[[1,'1'],[2,'2'],[4,'4'],[0,'Nonstop']],cfg.rounds,'rounds')}
+     ${row('Speed',[[false,'Same speed'],[true,'+5 BPM every round'],['smart','Smart']],cfg.speed,'speed')}
+     ${cfg.speed==='smart'&&html`<div>${row('Clean rounds',[[1,'1'],[2,'2'],[4,'4']],cfg.clean||2,'clean')}<div className="mu" style=${{margin:'-2px 0 8px'}}>Goes up 5 BPM after that many clean rounds (90%+) in a row, and down 5 if you get under 70%. Needs guitar input.</div></div>`}
+     ${row('Count-in',[[true,'On'],[false,'Off']],cfg.cnt,'cnt')}</div>`}
+   ${tab==='sound'&&html`<div>
+     ${row('How',PW_MODE.map(x=>[x[0],x[1]]),cfg.mode,'mode')}
+     <div className="mu" style=${{margin:'-2px 0 8px'}}>${(PW_MODE.find(x=>x[0]===cfg.mode)||PW_MODE[0])[2]}</div>
+     ${row('Backing',[['click','Click'],['drums','Drums'],['band','Drums + bass']],cfg.back||'click','back')}
+     ${row('Drone',[[false,'Off'],[true,'Root drone']],!!cfg.drone,'drone')}
+     ${row('Key change',PW_KEYM,cfg.keym||'same','keym')}
+     ${row('Labels',[['name','Note names'],['deg',cfg.set==='chrom'?'Fingers':'Degrees']],cfg.lab,'lab')}
+     <div className="mu">Key comes from the top bar (now ${nm(root)} ${minor?'minor':'major'}). Piano/Guitar at the top sets the sound. Timing uses the sync nudge from Beat trainer.</div></div>`}
+   </div>
   </div></div>`}
 
 const PRAC=[
